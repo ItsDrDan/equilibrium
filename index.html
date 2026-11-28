@@ -424,7 +424,11 @@ const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({
 const SUPS='⁰¹²³⁴⁵⁶⁷⁸⁹';
 function sci(x,s=2){if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<=4){return String(Number(x.toPrecision(s)))}const [m,p]=x.toExponential(s-1).split('e');return m+' × 10'+String(Number(p)).replace(/[0-9-]/g,c=>c==='-'?'⁻':SUPS[c])}
 /* make an MC question from [text, isRight, why] choices */
-function mc(o){const ch=o.choices;const q=Object.assign({type:'mc'},o);q.options=o.keepOrder?ch.map(c=>c[0]):shuf(ch.map(c=>c[0]));q.answer=ch.find(c=>c[1])[0];q.whys={};ch.forEach(c=>q.whys[c[0]]=c[2]);q.why=o.why||ch.find(c=>c[1])[2];return q}
+function mc(o){const ch=o.choices;const q=Object.assign({type:'mc'},o);q.options=o.keepOrder?ch.map(c=>c[0]):shuf(ch.map(c=>c[0]));q.answer=ch.find(c=>c[1])[0];q.whys={};ch.forEach(c=>q.whys[c[0]]=c[2]);q.why=o.why||ch.find(c=>c[1])[2];
+ if(o.bank){try{const cs=ch.map(c=>c[0]);q.mcA={item:(o.bank+'.'+ddSlug(o.slug||o.prompt)).slice(0,40),key:ch.findIndex(c=>c[1]),choices:cs,ver:ddQver(String(o.prompt)+(o.html||''),cs)}}catch(e){}}return q}
+/* question codes for the class report (ddTrack item/pick/key/ver) */
+function ddSlug(t){return String(t||'').replace(/<[^>]*>/g,'').replace(/[₀-₉]/g,c=>c.charCodeAt(0)-8320).toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,28).replace(/-+$/,'')}
+function ddQver(stem,choices){let h=2166136261>>>0;const t=String(stem)+'|'+choices.join('|');for(const ch of t){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
 /* ============================== REACTIONS (Shift It + K) ============================== */
 /* side entries: [coef, formula, phase, simKey?, flag?] ; dH in kJ (±1 = sign only) ; sim = SYS key that animates it */
 const RX=[
@@ -1063,7 +1067,7 @@ function calcQ(kind,rf){const id=pick(CALC_IDS),r=rf||RX.find(x=>x.id===id);kind
  const het=[...r.L,...r.R].some(e=>!inK(e));const hetNote=het?' Pure solids and liquids are left out.':'';
  if(kind==='kc'){const K=kOf(r,c),sf=Math.min(...all.map(e=>sfs[e[1]]));if(!isFinite(K)||K===0)return calcQ('kc');
   const giv=all.map(e=>`<span>[${e[1]}] = ${nf(c[e[1]],sfs[e[1]])} M</span>`).join('');
-  return {type:'num',topic:'calc',video:'kcalc',answer:K,sf,unit:'',prompt:`These are the <b>equilibrium</b> concentrations. Calculate K<sub>c</sub>.`,
+  return {type:'num',item:'calc.kc',topic:'calc',video:'kcalc',answer:K,sf,unit:'',prompt:`These are the <b>equilibrium</b> concentrations. Calculate K<sub>c</sub>.`,
    html:rxHTML(r,false,false)+`<div class="givens">${giv}</div>`,
    hint:`Write the expression first: ${kForm(r)}.${hetNote} Then plug in and raise each concentration to its coefficient. Round to ${sf} sig figs (the fewest in the data).`,
    why:`${kForm(r)}${hetNote}<br>K<sub>c</sub> = ${frac(r.R.filter(inK).map(e=>`(${nf(c[e[1]],sfs[e[1]])})${e[0]>1?`<sup>${e[0]}</sup>`:''}`).join(''),r.L.filter(inK).map(e=>`(${nf(c[e[1]],sfs[e[1]])})${e[0]>1?`<sup>${e[0]}</sup>`:''}`).join(''))} = <b>${nf(K,sf)}</b>`,
@@ -1074,13 +1078,13 @@ function calcQ(kind,rf){const id=pick(CALC_IDS),r=rf||RX.find(x=>x.id===id);kind
   /* K = rest × u^n (u on product side) or rest / u^n (reactant side) */
   const un=onP?K/rest:rest/K,x=un**(1/u[0]),sf=Math.min(Ksf,...all.filter(e=>e!==u).map(e=>sfs[e[1]]));
   const giv=all.filter(e=>e!==u).map(e=>`<span>[${e[1]}] = ${nf(c[e[1]],sfs[e[1]])} M</span>`).join('');
-  return {type:'num',topic:'calc',video:'calc',answer:x,sf,unit:'M',prompt:`K<sub>c</sub> = <b>${nf(K,Ksf)}</b>. Use the equilibrium concentrations to find <b>[${u[1]}]</b>.`,
+  return {type:'num',item:'calc.unknown'+(u[0]>1?'Sq':''),topic:'calc',video:'calc',answer:x,sf,unit:'M',prompt:`K<sub>c</sub> = <b>${nf(K,Ksf)}</b>. Use the equilibrium concentrations to find <b>[${u[1]}]</b>.`,
    html:rxHTML(r,false,false)+`<div class="givens">${giv}</div>`,
    hint:`Write ${kForm(r)}, plug in what you know, and solve for [${u[1]}].${u[0]>1?' Its exponent is 2, so take the <b>square root</b> at the end.':''}${hetNote} Round to ${sf} sig figs.`,
    why:`${kForm(r)}${hetNote}<br>Rearranged: [${u[1]}]${u[0]>1?'<sup>2</sup>':''} = ${onP?'K × (reactant terms) ÷ (other product terms)':'(product terms) ÷ (K × other reactant terms)'} ${u[0]>1?`= ${nf(un,sf)} → [${u[1]}] = √${nf(un,sf)} = <b>${nf(x,sf)} M</b>`:`= <b>${nf(x,sf)} M</b>`}`,
    slips:[[un,u[0]>1?'Almost: that is [X]². Take the <b>square root</b>.':''],[onP?rest/K:K/rest,'Check the rearranging: you divided where you should multiply (or the reverse).'],[(onP?rest/K:K/rest)**(1/u[0]),'Check the rearranging: is your unknown on top (product) or bottom (reactant)?']].filter(z=>z[1])}}
  const K=Number((rnd(11,95)/10*10**pick([-4,-3,-2,-1,1,2,3])).toPrecision(2));
- return {type:'num',topic:'kexpr',video:'krules',answer:1/K,sf:2,unit:'',prompt:`K<sub>c</sub> = <b>${nf(K,2)}</b> for the reaction below. What is K<sub>c</sub> for the <b>reverse</b> reaction?`,html:rxHTML(r,false),
+ return {type:'num',item:'calc.rev',topic:'kexpr',video:'krules',answer:1/K,sf:2,unit:'',prompt:`K<sub>c</sub> = <b>${nf(K,2)}</b> for the reaction below. What is K<sub>c</sub> for the <b>reverse</b> reaction?`,html:rxHTML(r,false),
   hint:'Reversing the reaction flips the expression upside down, so K<sub>reverse</sub> = 1 / K.',why:`K<sub>reverse</sub> = 1 / K = 1 / (${nf(K,2)}) = <b>${nf(1/K,2)}</b>`,
   slips:[[K,'Reversing the reaction flips the fraction, so the value changes to 1/K.'],[-K,'K is never negative. Use 1/K.']]}}
 /* ============================== BUILD THE K EXPRESSION ============================== */
@@ -1088,7 +1092,7 @@ function calcQ(kind,rf){const id=pick(CALC_IDS),r=rf||RX.find(x=>x.id===id);kind
 function buildQ(r,o={}){const rows=[...r.L.map(e=>({e,side:'L'})),...r.R.map(e=>({e,side:'R'}))].map(({e,side})=>{const pure=e[2]==='s'||e[2]==='l';
   return {f:e[1],ph:e[2],coef:e[0],side,want:pure?'out':side==='R'?'top':'bot'}});
  const het=rows.some(x=>x.want==='out'),acid=/H₃O⁺|OH⁻/.test(r.R.map(e=>e[1]).join(''));
- return {type:'build',topic:o.topic||'kexpr',video:acid?'acidPrac':het?'hetero':'kexpr',r,rows,st:rows.map(()=>({p:null,e:1})),
+ return {type:'build',item:'build.'+(o.topic||'kexpr')+(het?'.het':''),topic:o.topic||'kexpr',video:acid?'acidPrac':het?'hetero':'kexpr',r,rows,st:rows.map(()=>({p:null,e:1})),
   prompt:o.prompt||`Build the ${acid&&r.R.some(e=>e[1]==='H₃O⁺')?'K<sub>a</sub>':'K'} expression: for each substance tap <b>Top</b>, <b>Bottom</b> or <b>Leave out</b>, then set its exponent.`,
   html:o.html||rxHTML(r,false,false),
   hint:`Products go on <b>top</b>, reactants on the <b>bottom</b>. Each coefficient becomes an <b>exponent</b>.${het?' Pure solids (s) and liquids (l), like water, are <b>left out</b>.':''}`,
@@ -1128,7 +1132,7 @@ const kaTxt=k=>k===1?'≈ 1 (strong)':k===1e-14?'≈ 10⁻¹⁴':'= '+sci(k);
 function acidDirQ(){const it=pick(AB_DIR),ans=it.L[1]<it.R[1]?'L':'R',weak=ans==='L'?it.L:it.R,strong=ans==='L'?it.R:it.L,sideW=ans==='L'?'left (reactants)':'right (products)';
  const why=`Compare the two acids: <b>${weak[0]}</b> (K<sub>a</sub> ${kaTxt(weak[1])}) is weaker than <b>${strong[0]}</b> (K<sub>a</sub> ${kaTxt(strong[1])}). The stronger acid gives up its H⁺ and reacts away, so equilibrium favors the side with the weaker acid: the <b>${sideW}</b>.`;
  const opp=`That side holds the stronger acid (${strong[0]}). The stronger acid reacts away, so its side is not favored.`;
- return mc({topic:'acid',video:'acid',prompt:'Which side does this acid–base equilibrium favor?',html:`<div class="rxn">${it.x}<span class="dh">${it.ctx}</span></div><div class="acids"><span>Acid on the left: ${it.L[0]}, K<sub>a</sub> ${kaTxt(it.L[1])}</span><span>Acid on the right: ${it.R[0]}, K<sub>a</sub> ${kaTxt(it.R[1])}</span></div>`,
+ return mc({bank:'acidside',slug:it.x,topic:'acid',video:'acid',prompt:'Which side does this acid–base equilibrium favor?',html:`<div class="rxn">${it.x}<span class="dh">${it.ctx}</span></div><div class="acids"><span>Acid on the left: ${it.L[0]}, K<sub>a</sub> ${kaTxt(it.L[1])}</span><span>Acid on the right: ${it.R[0]}, K<sub>a</sub> ${kaTxt(it.R[1])}</span></div>`,
   hint:'Find the acid on each side and compare K<sub>a</sub>. Equilibrium favors the side with the <b>weaker</b> acid (smaller K<sub>a</sub>, higher pK<sub>a</sub>).',keepOrder:true,choices:[
   ['Products: the weaker acid is on the right',ans==='R',ans==='R'?why:opp],
   ['Reactants: the weaker acid is on the left',ans==='L',ans==='L'?why:opp],
@@ -1137,15 +1141,15 @@ function acidDirQ(){const it=pick(AB_DIR),ans=it.L[1]<it.R[1]?'L':'R',weak=ans==
 const STRONG_A=[['HCl',1.3e6],['HBr',1e9],['HI',3e9],['HNO₃',24],['H₂SO₄',1e3],['HClO₄',1e10]];
 const WEAK_A=[['CH₃COOH',1.8e-5,'vinegar'],['HF',6.8e-4,''],['HCN',4.9e-10,''],['HCOOH',1.8e-4,'ant stings'],['H₂CO₃',4.3e-7,'soda and blood'],['HNO₂',4.5e-4,''],['H₃PO₄',7.5e-3,'cola'],['citric acid',7.4e-4,'citrus fruit']];
 function acidStrengthQ(){if(Math.random()<0.5){const strong=Math.random()<0.45,a=pick(strong?STRONG_A:WEAK_A);
-  return mc({topic:'acid',video:'acid',prompt:`${a[0]}${a[2]?` (${a[2]})`:''} has K<sub>a</sub> ${strong?'≈ ':'= '}${sci(a[1])}. What kind of acid is it?`,hint:'Strong acid: K<sub>a</sub> &gt; 1. Weak acid: K<sub>a</sub> &lt; 1.',choices:[
+  return mc({bank:'acidtype',slug:a[0],topic:'acid',video:'acid',prompt:`${a[0]}${a[2]?` (${a[2]})`:''} has K<sub>a</sub> ${strong?'≈ ':'= '}${sci(a[1])}. What kind of acid is it?`,hint:'Strong acid: K<sub>a</sub> &gt; 1. Weak acid: K<sub>a</sub> &lt; 1.',choices:[
    ['Strong acid: it ionizes almost completely',strong,strong?'K<sub>a</sub> &gt; 1, so the products (H₃O⁺ and the anion) are favored: a strong acid ionizes almost completely.':'K<sub>a</sub> &lt; 1 means most of the acid stays as molecules, so it is weak.'],
    ['Weak acid: it mostly stays as molecules',!strong,!strong?'K<sub>a</sub> &lt; 1, so the reactants are favored: most of the acid stays as HA molecules. That is a weak acid.':'K<sub>a</sub> &gt; 1 means it ionizes almost completely, so it is strong.'],
    ['A base, because K<sub>a</sub> is small',false,'K<sub>a</sub> describes an acid. A small K<sub>a</sub> means a weak acid, not a base.'],
    ['Neutral: neither an acid nor a base',false,'Anything with a K<sub>a</sub> donates H⁺, so it is an acid.']]})}
  const s1=pick(STRONG_A),ws=shuf(WEAK_A).slice(0,3);
- return mc({topic:'acid',video:'acid',prompt:'Which one is a <b>strong</b> acid?',hint:'Memorize the six strong acids: HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄. Everything else is weak.',choices:[[s1[0],true,`${s1[0]} is on the strong-acid list (HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄): it ionizes almost completely.`],...ws.map(w=>[w[0],false,`${w[0]} is a weak acid (K<sub>a</sub> = ${sci(w[1])}, less than 1)${w[2]?`, found in ${w[2]}`:''}.`])]})}
+ return mc({item:'acid.pickStrong',topic:'acid',video:'acid',prompt:'Which one is a <b>strong</b> acid?',hint:'Memorize the six strong acids: HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄. Everything else is weak.',choices:[[s1[0],true,`${s1[0]} is on the strong-acid list (HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄): it ionizes almost completely.`],...ws.map(w=>[w[0],false,`${w[0]} is a weak acid (K<sub>a</sub> = ${sci(w[1])}, less than 1)${w[2]?`, found in ${w[2]}`:''}.`])]})}
 function acidCompareQ(){const [a,b]=shuf(WEAK_A).slice(0,2),A=a[1]>b[1]?a:b;
- return mc({topic:'acid',video:'acid',prompt:`Which is the <b>stronger</b> acid: ${a[0]} (K<sub>a</sub> = ${sci(a[1])}) or ${b[0]} (K<sub>a</sub> = ${sci(b[1])})?`,hint:'Larger K<sub>a</sub> = more products (H₃O⁺) at equilibrium = stronger acid.',choices:[
+ return mc({item:'acid.compare',topic:'acid',video:'acid',prompt:`Which is the <b>stronger</b> acid: ${a[0]} (K<sub>a</sub> = ${sci(a[1])}) or ${b[0]} (K<sub>a</sub> = ${sci(b[1])})?`,hint:'Larger K<sub>a</sub> = more products (H₃O⁺) at equilibrium = stronger acid.',choices:[
   [a[0],A===a,A===a?`${a[0]} has the larger K<sub>a</sub>, so more of it ionizes: it is the stronger acid.`:`${a[0]} has the smaller K<sub>a</sub>, so less of it ionizes.`],
   [b[0],A===b,A===b?`${b[0]} has the larger K<sub>a</sub>, so more of it ionizes: it is the stronger acid.`:`${b[0]} has the smaller K<sub>a</sub>, so less of it ionizes.`],
   ['They are equally strong',false,'Different K<sub>a</sub> values mean different strengths.'],
@@ -1169,20 +1173,20 @@ const ACID_IDEAS=[
 function acidQ(){const r=Math.random();
  if(r<0.3)return acidDirQ();if(r<0.55)return acidStrengthQ();if(r<0.68)return acidCompareQ();
  if(r<0.85){const aid=pick(['acetic','hf','formic','ammonia']),rx=RX.find(x=>x.id===aid);return buildQ(rx,{topic:'acid'})}
- const it=pickNew('acidIdeas',ACID_IDEAS);return mc({topic:'acid',video:'acid',prompt:it.p,hint:it.h,choices:it.c})}
+ const it=pickNew('acidIdeas',ACID_IDEAS);return mc({topic:'acid',video:'acid',prompt:it.p,hint:it.h,choices:it.c,bank:'acididea'})}
 /* ============================== SKILL CHECK ============================== */
 const TOPICS={dyn:['Dynamic equilibrium and rates','ideas','basics'],kexpr:['Writing K expressions','ideas','kexpr'],kmag:['What the size of K means','ideas','kexpr'],
  conc:['Le Châtelier: adding or removing a substance','shift','lecAdd'],temp:['Le Châtelier: temperature','shift','lecT'],press:['Le Châtelier: volume, pressure and catalysts','shift','lecP'],
  apply:['Equilibrium in real life (medicine, industry)','shift','lecReal'],acid:['Acid–base equilibrium (Kₐ, strong vs. weak)','ideas','acid'],calc:['Calculating K and concentrations','calc','calc']};
 const QUIZ_PLAN=['dyn','kexpr','kmag','acid','conc','temp','press','apply','calc','calc'];
 function topicQ(t){const sOf=types=>{for(let k=0;k<40;k++){const r=pick(RX),ss=stressesFor(r).filter(x=>types.includes(x.t));if(ss.length){const q=shiftDir(r,pick(ss));q.lab=null;return q}}};
- let q;switch(t){case'dyn':{const it=pick(IDEAS.slice(0,7));q=Math.random()<0.75?mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c}):graphQ();break}
+ let q;switch(t){case'dyn':{const it=pick(IDEAS.slice(0,7));q=Math.random()<0.75?mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c,bank:'idea'}):graphQ();break}
   case'kexpr':q=Math.random()<0.5?buildQ(pick(RX)):kExprQ();break;case'acid':q=acidQ();break;case'kmag':q=kMagQ();break;case'conc':q=sOf(['add','rem']);break;case'temp':q=sOf(['heat','cool']);break;
   case'press':q=sOf(['comp','exp','cat','addS']);break;case'apply':q=appQ();break;default:q=calcQ(Math.random()<0.55?'kc':'unknown')}
  q.topic=t;return q}
 const GEN={
- ride(){return Object.assign(mc(pickNew('ride',RIDE_Q)()),{lab:{kind:'park'}})},
- lab(){const want=state.labSys;const pool=LAB_Q.filter(x=>!want||x.sys===want);const it=pickNew('lab'+(want||''),pool);return Object.assign(mc(it.f()),{lab:{kind:it.kind||'eq',sys:it.sys}})},
+ ride(){return Object.assign(mc(Object.assign(pickNew('ride',RIDE_Q)(),{bank:'ride'})),{lab:{kind:'park'}})},
+ lab(){const want=state.labSys;const pool=LAB_Q.filter(x=>!want||x.sys===want);const it=pickNew('lab'+(want||''),pool);return Object.assign(mc(Object.assign(it.f(),{bank:'lab.'+it.sys})),{lab:{kind:it.kind||'eq',sys:it.sys}})},
  shift(){if(Math.random()<0.32)return appQ();let r=pick(RX);const roll=Math.random();
   if(roll<0.25&&!r.sim){const sims=RX.filter(x=>x.sim);if(Math.random()<0.5)r=pick(sims)}
   const ss=stressesFor(r);
@@ -1195,7 +1199,7 @@ const GEN={
   return calcQ()},
  quiz(){const Q=state.quiz;return topicQ(Q&&!Q.over?Q.plan[Q.i]:pick(QUIZ_PLAN))},
  ideas(){const roll=Math.random();
-  if(roll<0.28){const it=pickNew('ideas',IDEAS);return mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c})}
+  if(roll<0.28){const it=pickNew('ideas',IDEAS);return mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c,bank:'idea'})}
   if(roll<0.40)return kExprQ();if(roll<0.56)return buildQ(pick(RX));if(roll<0.66)return kMagQ();if(roll<0.71)return kRevQ();if(roll<0.78){const rk=pick(RX.filter(x=>x.dH!=null));return shiftK(rk,stressesFor(rk))}if(roll<0.92)return acidQ();return graphQ()}};
 /* Real-world scenarios (medical, biological, engineering, everyday chemistry): about 1 in 3 Shift It! questions */
 const APPS=[
@@ -1259,10 +1263,10 @@ const APPS=[
   ['Extra O₂ shifts left, back to SO₂',false,'Adding a reactant shifts toward products, not reactants.'],
   ['The air cools the reactor, so K drops lower',false,'The point is adding O₂, a reactant, to shift the position.'],
   ['O₂ is a catalyst for this reaction',false,'O₂ is a reactant here; the catalyst is a separate solid (V₂O₅).']]}];
-function appQ(){const it=pickNew('apps',APPS);return mc({video:it.v,prompt:`<span class="tagchip">${it.tag}</span> ${it.p}`,html:`<div class="rxn">${it.x}</div>`,hint:it.h,choices:it.c})}
+function appQ(){const it=pickNew('apps',APPS);return mc({video:it.v,prompt:`<span class="tagchip">${it.tag}</span> ${it.p}`,html:`<div class="rxn">${it.x}</div>`,hint:it.h,choices:it.c,bank:'app',slug:it.p})}
 function shiftDir(r,s){const d=shiftOf(r,s),demo=demoFor(r,s);
  const choices=['R','L','0'].map(x=>[DIRTXT[x],x===d,x===d?reasonOf(r,s):wrongDir(r,s,x)]);
- const q=mc({video:VID_FOR_STRESS[s.t],prompt:`${s.label.replace(/^./,c=>c.toUpperCase())}. Which way does the equilibrium shift?`,html:rxHTML(r,s.t==='heat'||s.t==='cool'||Math.random()<0.4),hint:HINT_FOR[s.t],choices,keepOrder:true});
+ const q=mc({item:'shift.dir.'+s.t+(s.side||''),video:VID_FOR_STRESS[s.t],prompt:`${s.label.replace(/^./,c=>c.toUpperCase())}. Which way does the equilibrium shift?`,html:rxHTML(r,s.t==='heat'||s.t==='cool'||Math.random()<0.4),hint:HINT_FOR[s.t],choices,keepOrder:true});
  if(demo&&Math.random()<0.6)q.lab={kind:'eq',sys:r.sim,demo};return q}
 function shiftSpecies(r,ss){const opts=ss.filter(s=>s.t!=='addS');const s=pick(opts),d=shiftOf(r,s);
  const others=[...r.L.map(e=>['L',e]),...r.R.map(e=>['R',e])].filter(([side,e])=>(e[2]==='g'||e[2]==='aq')&&e!==s.e);if(!others.length)return shiftDir(r,s);
@@ -1270,31 +1274,31 @@ function shiftSpecies(r,ss){const opts=ss.filter(s=>s.t!=='addS');const s=pick(o
  const T={up:`The amount of ${e[1]} increases`,down:`The amount of ${e[1]} decreases`,same:`The amount of ${e[1]} stays the same`};
   const exp=d==='0'?`Since there is no shift, the amount of ${e[1]} doesn't change.`:`A shift ${d==='R'?'right makes products and uses up reactants':'left makes reactants and uses up products'}; ${e[1]} is a ${sideWord(side)}, so it ${ans==='up'?'<b>increases</b>':'<b>decreases</b>'}.`;
  const choices=['up','down','same'].map(k=>[T[k],k===ans,k===ans?reasonOf(r,s)+' '+exp:(k==='same'?(d==='0'?'':'This stress does shift the reaction, so other amounts change too.'):d==='0'?'There is no shift here, so the amount doesn\'t change.':`The shift is ${d==='R'?'toward products':'toward reactants'} and ${e[1]} is a ${sideWord(side)}, so it ${ans==='up'?'increases':'decreases'}.`)]);
- const q=mc({video:VID_FOR_STRESS[s.t],prompt:`${s.label.replace(/^./,c=>c.toUpperCase())}. After the system returns to equilibrium, what happens to the amount (moles) of <b>${e[1]}</b>?`,html:rxHTML(r,true),hint:HINT_FOR[s.t]+' Then decide whether '+e[1]+' gets made or used up.',choices,keepOrder:true});
+ const q=mc({item:'shift.amt.'+s.t+(s.side||''),video:VID_FOR_STRESS[s.t],prompt:`${s.label.replace(/^./,c=>c.toUpperCase())}. After the system returns to equilibrium, what happens to the amount (moles) of <b>${e[1]}</b>?`,html:rxHTML(r,true),hint:HINT_FOR[s.t]+' Then decide whether '+e[1]+' gets made or used up.',choices,keepOrder:true});
  const demo=demoFor(r,s);if(demo&&Math.random()<0.6)q.lab={kind:'eq',sys:r.sim,demo};return q}
 function shiftK(r,ss){const useT=Math.random()<0.6;const s=useT?pick(ss.filter(x=>x.t==='heat'||x.t==='cool')):pick(ss.filter(x=>x.t!=='heat'&&x.t!=='cool'));
  const d=shiftOf(r,s),ans=!useT?'same':d==='R'?'up':'down';
  const T={up:'K gets larger',down:'K gets smaller',same:'K stays the same'};
  const why=useT?`Temperature is the only change that changes K. ${reasonOf(r,s)} More ${d==='R'?'products':'reactants'} at the new equilibrium means K ${ans==='up'?'increases':'decreases'}.`:`Only temperature changes K. ${reasonOf(r,s)} The system shifts until the products/reactants ratio is back to the <b>same K</b>.`;
  const choices=['up','down','same'].map(k=>[T[k],k===ans,k===ans?why:k==='same'?'Temperature changes K itself, not just the position.':useT?`The shift is toward ${d==='R'?'products, so K grows':'reactants, so K shrinks'}.`:'Only temperature changes K. This stress just shifts the position; the ratio returns to the same K.']);
- return mc({video:useT?'lecT':'krules',prompt:`${s.label.replace(/^./,c=>c.toUpperCase())}. What happens to the <b>value of K</b>?`,html:rxHTML(r,true),hint:'Only one kind of change alters K itself. Is this it?'+(useT?' If so, which way does it shift?':''),choices,keepOrder:true})}
+ return mc({item:'k.change.'+s.t+(s.side||''),video:useT?'lecT':'krules',prompt:`${s.label.replace(/^./,c=>c.toUpperCase())}. What happens to the <b>value of K</b>?`,html:rxHTML(r,true),hint:'Only one kind of change alters K itself. Is this it?'+(useT?' If so, which way does it shift?':''),choices,keepOrder:true})}
 function shiftWhich(r,ss){const good=ss.filter(s=>shiftOf(r,s)==='R'),bad=ss.filter(s=>shiftOf(r,s)!=='R');if(!good.length||bad.length<3)return shiftDir(r,pick(ss));
  const g=pick(good),bs=shuf(bad).filter((b,i,a)=>a.findIndex(x=>x.label===b.label)===i).slice(0,3);
  const choices=[[g.label,true,reasonOf(r,g)],...bs.map(b=>[b.label,false,reasonOf(r,b).replace(/\.$/,'')+'. Not toward products.'])];
- return mc({video:'practice',prompt:'Which change shifts this equilibrium <b>toward products</b>?',html:rxHTML(r,true),hint:'Go through each choice: add → away, remove → toward, heat → away from the heat side, smaller volume → fewer gas moles, catalyst → nothing.',choices})}
+ return mc({item:'shift.which',video:'practice',prompt:'Which change shifts this equilibrium <b>toward products</b>?',html:rxHTML(r,true),hint:'Go through each choice: add → away, remove → toward, heat → away from the heat side, smaller volume → fewer gas moles, catalyst → nothing.',choices})}
 function kExprQ(){const r=pick(RX.filter(x=>x.id!=='cobalt'));const het=[...r.L,...r.R].some(e=>e[2]==='s'||e[2]==='l');const right=kExpr(r);
  const cands=[[kExpr(r,{flip:true}),'Upside down: K is products over reactants.'],[kExpr(r,{mult:true}),'Coefficients become exponents, not numbers in front.'],[kExpr(r,{all:true}),'Pure solids and liquids are left out of K.'],[kExpr(r,{sum:true}),'Concentrations are multiplied, not added.']].filter(c=>c[0]!==right);
  const seen=new Set([right]);const wrong=[];for(const c of shuf(cands)){if(!seen.has(c[0])&&wrong.length<3){seen.add(c[0]);wrong.push(c)}}
- const q=mc({video:het?'hetero':'kexpr',prompt:'Which is the correct equilibrium expression?',html:rxHTML(r,false,false),hint:`Products on top, reactants on the bottom; each coefficient becomes an exponent${het?'; leave out (s) and (l)':''}.`,choices:[[right,true,`Products over reactants, with each coefficient as an exponent${het?', and the pure solid/liquid left out':''}.`],...wrong.map(w=>[w[0],false,w[1]])]});q.htmlOpts=true;return q}
+ const q=mc({item:'kexpr.pick'+(het?'.het':''),video:het?'hetero':'kexpr',prompt:'Which is the correct equilibrium expression?',html:rxHTML(r,false,false),hint:`Products on top, reactants on the bottom; each coefficient becomes an exponent${het?'; leave out (s) and (l)':''}.`,choices:[[right,true,`Products over reactants, with each coefficient as an exponent${het?', and the pure solid/liquid left out':''}.`],...wrong.map(w=>[w[0],false,w[1]])]});q.htmlOpts=true;return q}
 function kMagQ(){const it=pick([[1.7e-56,'3 O₂(g) ⇌ 2 O₃(g)','Ozone from oxygen at 25 °C'],[4.5e8,'2 SO₂(g) + O₂(g) ⇌ 2 SO₃(g)',''],[0.036,'N₂(g) + 3 H₂(g) ⇌ 2 NH₃(g)',''],[54,'H₂(g) + I₂(g) ⇌ 2 HI(g)','at 430 °C'],[4.6e-3,'N₂O₄(g) ⇌ 2 NO₂(g)','at 25 °C'],[1.8e-5,'CH₃COOH(aq) + H₂O(l) ⇌ H₃O⁺(aq) + CH₃COO⁻(aq)','acetic acid (vinegar)'],[3.2e7,'CO(g) + 3 H₂(g) ⇌ CH₄(g) + H₂O(g)','']]);
- const big=it[0]>1;return mc({video:'kexpr',prompt:`K = <b>${sci(it[0])}</b> for this reaction. What does that tell you?`,html:`<div class="rxn">${it[1]}${it[2]?`<span class="dh">${it[2]}</span>`:''}</div>`,hint:'K = products ÷ reactants. Is the top bigger (K &gt; 1) or the bottom (K &lt; 1)?',choices:[
+ const big=it[0]>1;return mc({bank:'kmag',slug:it[1],video:'kexpr',prompt:`K = <b>${sci(it[0])}</b> for this reaction. What does that tell you?`,html:`<div class="rxn">${it[1]}${it[2]?`<span class="dh">${it[2]}</span>`:''}</div>`,hint:'K = products ÷ reactants. Is the top bigger (K &gt; 1) or the bottom (K &lt; 1)?',choices:[
   ['Products are favored at equilibrium',big,big?`K &gt; 1, so the top of the ratio (products) is larger: products are favored.`:'K &lt; 1 means the bottom (reactants) is larger.'],
   ['Reactants are favored at equilibrium',!big,!big?'K &lt; 1, so the bottom of the ratio (reactants) is larger: reactants are favored.':'K &gt; 1 means the top (products) is larger.'],
   ['The reaction has stopped',false,'K describes the balance point; both reactions still run.'],
   ['Reactants and products are present in equal amounts',false,'Equal amounts would give K close to 1, and even then not exactly equal.']]})}
 function kRevQ(){const it=pick([['N₂O₄(g) ⇌ 2 NO₂(g)','2 NO₂(g) ⇌ N₂O₄(g)',4.6e-3],['H₂(g) + I₂(g) ⇌ 2 HI(g)','2 HI(g) ⇌ H₂(g) + I₂(g)',54],['PCl₅(g) ⇌ PCl₃(g) + Cl₂(g)','PCl₃(g) + Cl₂(g) ⇌ PCl₅(g)',0.042],['2 SO₂(g) + O₂(g) ⇌ 2 SO₃(g)','2 SO₃(g) ⇌ 2 SO₂(g) + O₂(g)',2.5e2],['N₂(g) + 3 H₂(g) ⇌ 2 NH₃(g)','2 NH₃(g) ⇌ N₂(g) + 3 H₂(g)',0.036]]);
  const K=it[2],cand=[[sci(1/K),true,`Reversing a reaction flips the expression upside down, so K<sub>reverse</sub> = 1/K = 1/${sci(K)} = ${sci(1/K)}.`],[sci(K),false,'Reversing the reaction flips products and reactants, so K must flip too.'],['−'+sci(K),false,'K is never negative; reversing gives the reciprocal, not the negative.'],[sci(K*K),false,'Squaring is for doubling the coefficients. Reversing gives 1/K.']];
- return mc({video:'krules',prompt:`K = ${sci(K)} for the forward reaction. What is K for the <b>reverse</b> reaction?`,html:`<div class="rxn">${it[0]}<span class="dh">reverse: ${it[1]}</span></div>`,hint:'Reversing the reaction puts the old reactants on top.',choices:cand})}
+ return mc({bank:'krev',slug:it[0],video:'krules',prompt:`K = ${sci(K)} for the forward reaction. What is K for the <b>reverse</b> reaction?`,html:`<div class="rxn">${it[0]}<span class="dh">reverse: ${it[1]}</span></div>`,hint:'Reversing the reaction puts the old reactants on top.',choices:cand})}
 function graphQ(){const te=pick([20,30,40]),ticks=[0,10,20,30,40,50,60];const a0=rnd(7,9)/10,b1=rnd(3,6)/10,a1=a0-b1*0.8;
  const c=(t,s,e)=>t>=te?e:s+(e-s)*(1-(1-t/te)**2);
  const W=420,H=200,x=t=>40+t/60*(W-60),y=v=>H-30-v*(H-50);let pa='',pb='';for(let t=0;t<=60;t+=1){pa+=(t?'L':'M')+x(t).toFixed(1)+' '+y(c(t,a0,a1)).toFixed(1);pb+=(t?'L':'M')+x(t).toFixed(1)+' '+y(c(t,0,b1)).toFixed(1)}
@@ -1302,8 +1306,8 @@ function graphQ(){const te=pick([20,30,40]),ticks=[0,10,20,30,40,50,60];const a0
   ${ticks.map(t=>`<line x1="${x(t)}" y1="${H-30}" x2="${x(t)}" y2="${H-25}" stroke="#6b7a86"/><text x="${x(t)}" y="${H-12}" font-size="11" text-anchor="middle" fill="#4c5a65">${t}</text>`).join('')}<text x="${W-20}" y="${H-34}" font-size="11" text-anchor="end" fill="#4c5a65">time (s)</text><text x="46" y="20" font-size="11" fill="#4c5a65">concentration</text>
   <path d="${pa}" fill="none" stroke="#b5562a" stroke-width="3"/><path d="${pb}" fill="none" stroke="#2f7fbf" stroke-width="3"/><text x="${x(60)-4}" y="${y(a1)-6}" font-size="12" font-weight="800" text-anchor="end" fill="#b5562a">[A]</text><text x="${x(60)-4}" y="${y(b1)-6}" font-size="12" font-weight="800" text-anchor="end" fill="#2f7fbf">[B]</text></svg>`;
  if(Math.random()<0.5){const opts=[...new Set([te,te-10,te+20>60?te+10:te+20,0])].slice(0,4);
-  return mc({video:'basics',prompt:'A ⇌ B. At what time does the system <b>first</b> reach equilibrium?',html:svg,hint:'Equilibrium starts when both lines go flat (stop changing).',choices:opts.map(t=>[t+' s',t===te,t===te?`Both concentrations stop changing at ${te} s. From then on the forward and reverse rates are equal.`:t<te?`At ${t} s the lines are still changing, so the rates aren't equal yet.`:`The system is at equilibrium at ${t} s, but it got there earlier, at ${te} s.`]),keepOrder:true})}
- return mc({video:'basics',prompt:`A ⇌ B. Which statement is true at <b>${te+10} s</b>?`,html:svg,hint:'Are the lines flat? Are they at the same height?',choices:[
+  return mc({item:'graph.time',video:'basics',prompt:'A ⇌ B. At what time does the system <b>first</b> reach equilibrium?',html:svg,hint:'Equilibrium starts when both lines go flat (stop changing).',choices:opts.map(t=>[t+' s',t===te,t===te?`Both concentrations stop changing at ${te} s. From then on the forward and reverse rates are equal.`:t<te?`At ${t} s the lines are still changing, so the rates aren't equal yet.`:`The system is at equilibrium at ${t} s, but it got there earlier, at ${te} s.`]),keepOrder:true})}
+ return mc({item:'graph.state',video:'basics',prompt:`A ⇌ B. Which statement is true at <b>${te+10} s</b>?`,html:svg,hint:'Are the lines flat? Are they at the same height?',choices:[
   ['[A] and [B] are constant but not equal',true,'Both lines are flat (equilibrium), at different heights: constant, not equal.'],
   ['[A] and [B] are equal',false,'The lines are at different heights.'],
   ['The reactions have stopped',false,'Flat lines mean equal rates, not zero rates: dynamic equilibrium.'],
@@ -1330,7 +1334,11 @@ function stats(){[['nCorrect',state.correct],['nStreak',state.streak],['nAssist'
 /* Bottom "next" button: appears once a question is finished, so students don't scroll back up past the lab. Mirrors the top button's label. */
 function showNext(on){const b=$('nextBottom');if(!b)return;b.classList.toggle('hidden',!on);if(on)b.textContent=$('newBtn').textContent}
 function fb(k,h){$('fb').className='fb '+k;$('fb').innerHTML=h}
-function log(ok){if(state.logged)return;state.logged=true;try{window.ddTrack&&ddTrack({game:'equilibrium',course:'3A',mode:MODES.find(m=>m.id===state.mode).title,topic:state.q.topic||state.q.video||'',correct:!!ok})}catch(e){}}
+function log(ok,shown){if(state.logged)return;state.logged=true;try{if(!window.ddTrack)return;const q=state.q||{},ev={game:'equilibrium',course:'3A',mode:MODES.find(m=>m.id===state.mode).title,topic:q.topic||q.video||'',correct:!!ok};
+ /* question code: fixed-bank multiple choice sends the stored choice order (pick = first choice picked); everything else sends its template with 0 right · 1 wrong · 2 sig figs only · 3 answer shown */
+ try{if(q.mcA){ev.item=q.mcA.item;ev.key=q.mcA.key;ev.ver=q.mcA.ver;const i=shown?-1:q.mcA.choices.indexOf(state.sel);if(i>=0)ev.pick=i}
+  else if(q.item){ev.item=q.item;ev.key=0;ev.ver='out1';ev.pick=q.sfSlip?2:shown?3:ok?0:1}}catch(e){}
+ ddTrack(ev)}catch(e){}}
 /* Start-here path for first-timers (Ride Line → Particle Lab → Skill Check) and a welcome-back line for returning students */
 const START=[['ride','🎢 Ride Line'],['lab','🔬 Particle Lab'],['quiz','🎯 Skill Check']];
 function renderStart(){const box=$('startHere');if(!box)return;const tried=J.tried||{},done=START.every(([m])=>tried[m]);let h='';
@@ -1410,14 +1418,14 @@ function finish(revealed,quizWrong){state.done=true;J.tried=J.tried||{};if(!J.tr
   showNext(true);fb('bad',q.type==='build'?`❌ Not this time.${buildWhy}<b>The right expression:</b> ${q.why}`:`❌ Not this time. The answer is <b>${ansTxt}</b>.<br>${q.why}${q.type==='mc'?whyList(q):''}`);return}
  $('qArea').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options[+b.dataset.i]===q.answer)b.classList.add('right')});
  let demo='';if(q.lab&&q.lab.demo){Lab.apply(q.lab.demo);demo=`<br>🔬 <b>Watch the lab above:</b> we just made that change. See the balance beam tip, then level off.`}
- if(revealed){state.assist++;state.streak=0;log(false);fb('good',`👀 <b>${ansTxt}</b><br>${q.why}${demo}${q.type==='mc'?whyList(q):''}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
+ if(revealed){state.assist++;state.streak=0;log(false,1);fb('good',`👀 <b>${ansTxt}</b><br>${q.why}${demo}${q.type==='mc'?whyList(q):''}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
  else{state.correct++;state.streak++;log(true);confetti();fb('good','✅ Correct! '+q.why+demo+(q.type==='mc'?whyList(q):''));award(false)}stats();
  showNext(true);const a=document.activeElement;if(!a||a===document.body||a.disabled)$('nextBottom').focus({preventScroll:true})}
 function checkNum(q){const raw=$('numIn').value.trim();if(!raw)return fb('bad','Type your answer first.');
  if(NUM.decimalComma(raw))return fb('bad','Use a period for decimals (type 1.5, not 1,5). Commas only for thousands, like 1,200.');
  const v=NUM.parseValue(raw);if(!isFinite(v))return fb('bad','Type one number, like 54.1 or 2.9E-32.');
  const close=(a,b)=>Math.abs(a-b)<=Math.abs(b)*0.012+1e-300,target=Number(q.answer.toPrecision(q.sf));
- if(close(v,q.answer)||close(v,target)){if(NUM.sfCount(raw)!==q.sf)return fb('bad',`✏️ Your math is right! Now round to <b>${q.sf} significant figure${q.sf>1?'s':''}</b>. (Trailing zeros only count with a decimal point; use E notation if needed, like 1.20E3.)`);return finish(false)}
+ if(close(v,q.answer)||close(v,target)){if(NUM.sfCount(raw)!==q.sf){q.sfSlip=1;return fb('bad',`✏️ Your math is right! Now round to <b>${q.sf} significant figure${q.sf>1?'s':''}</b>. (Trailing zeros only count with a decimal point; use E notation if needed, like 1.20E3.)`)}return finish(false)}
  const slip=(q.slips||[]).find(([x])=>isFinite(x)&&close(v,x)&&!close(x,q.answer));
  if(state.mode==='quiz')return finish(false,true);
  state.streak=0;log(false);stats();return fb('bad',`🔎 Not quite. ${slip?slip[1]+' ':''}<br>💡 ${q.hint}`)}
