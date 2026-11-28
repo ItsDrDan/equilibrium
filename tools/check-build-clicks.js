@@ -1,7 +1,7 @@
 /* Click every build-K question exactly right (real clicks, in every mode it appears in) and confirm it is marked correct.
    Also: click it right, but in a different click order (exponent first, then placement; Leave out after changing an exponent). */
-const {chromium}=require('/private/tmp/claude-501/-Users-dan--claude-spares-spare-6vrmJJ/66519caf-7477-45b2-aeec-b1d3103c4b3e/scratchpad/pw/node_modules/playwright');
-const URL=process.argv[2]||'http://localhost:8677/';  /* usage: node tools/check-build-clicks.js <url of the game> (needs Playwright) */
+const {chromium}=require('playwright');
+const URL=process.argv[2]||'file://'+require('path').join(__dirname,'..','index.html');  /* usage: node tools/check-build-clicks.js [url of the game] (default: this folder's index.html; needs Playwright) */
 (async()=>{const b=await chromium.launch({channel:'chrome'});const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(URL);await p.waitForTimeout(1200);
  const ids=await p.evaluate(()=>RX.map(r=>r.id));let bad=0,n=0;
