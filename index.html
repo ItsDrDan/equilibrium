@@ -159,6 +159,7 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script><!-- shared number reading (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
+<script src="../finalexam/assets/present.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 </head><body>
 <div class="toast" id="toast" role="status"></div>
@@ -1490,5 +1491,25 @@ if(window.ddTour)ddTour.init({id:'equilibrium',button:'#tourSlot',isNew:()=>!J.x
  ['#labBox .spdgrp','The live lab starts here. Use <b>Speed</b> to slow it down (🐢 ¼×) or pause it (⏸) and watch closely.'],
  ['.btnrow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point.'],
  ['#videoPanel','🎥 Short videos from Dr. Dan, matched to the question you are on.']]});
+/* 📺 Present to class (hidden teacher switch): add ?present to the link or press Shift+P. Sends Skill Check questions to the
+   Final Boss Class Game (projector + phones) through ../finalexam/assets/present.js. The Class Game always shows A–D, so
+   three-choice questions get a fourth choice from a common misconception, and typed-number questions use this game's own
+   slips (upside-down K, forgot the exponent, …) as the wrong answers. Lab tasks, build-K and two-step questions are skipped. */
+const CGP_FILL={
+ 'shift.dir':['The reaction stops until the stress is removed','At equilibrium both directions keep running. After a stress the system shifts until it reaches a new equilibrium; it never stops.'],
+ 'shift.amt':['It drops to zero','The system shifts to a new equilibrium where every species is still present. Amounts change, but none drops to zero.'],
+ 'k.change':['K flips to 1/K','1/K is K for the reverse reaction. A stress on the same reaction never flips K.']};
+function cgpConv(q){const pr=q.prompt+(q.html?`<div class="qbox">${q.html}</div>`:'');let wr=[],x=[];
+ if(q.type==='mc'){shuf(q.options.filter(o=>o!==q.answer)).forEach(o=>{wr.push(o);x.push(q.whys[o]||'')});
+  if(wr.length===2){const f=Object.entries(CGP_FILL).find(([k])=>(q.item||'').startsWith(k));if(!f)return null;wr.push(f[1][0]);x.push(f[1][1])}}
+ else if(q.type==='num'&&isFinite(q.answer)){const fm=v=>nf(v,q.sf||3)+(q.unit?' '+q.unit:''),right=fm(q.answer),seen=new Set([right]);
+  const add=(v,m)=>{if(!isFinite(v)||v<=0&&q.answer>0)return;const s=fm(v);if(seen.has(s))return;seen.add(s);wr.push(s);x.push(m||'')};
+  (q.slips||[]).forEach(([v,m])=>add(v,m));[[10,'That is 10 times too big. Check the powers of ten.'],[0.1,'That is 10 times too small. Check the powers of ten.'],[100,'That is 100 times too big. Check the powers of ten and the exponents.']].forEach(([f,m])=>wr.length<3&&add(q.answer*f,m));
+  return wr.length<3?null:{q:pr,c:[right,...wr.slice(0,3)],x:['',...x.slice(0,3)],h:q.hint||'',w:q.why||''}}
+ else return null;
+ if(wr.length<3)return null;return {q:pr,c:[q.answer,...wr.slice(0,3)],x:['',...x.slice(0,3)],h:q.hint||'',w:q.why||q.whys[q.answer]||''}}
+function cgpMake(n){const plan=n>=10?shuf(QUIZ_PLAN.slice(0,2)).concat(shuf(QUIZ_PLAN.slice(2,8)),QUIZ_PLAN.slice(8)):shuf(['dyn','kexpr','kmag','acid','conc','temp','press','apply','calc']).slice(0,n);
+ const out=[],seen=new Set();plan.forEach(t=>{for(let k=0;k<25;k++){let q;try{q=topicQ(t)}catch(e){continue}if(!q||q.task||q.lab||q.then||q.type==='build')continue;const c=cgpConv(q);if(!c||seen.has(c.q+c.c[0]))continue;seen.add(c.q+c.c[0]);c.t=(TOPICS[t]||[t])[0];out.push(c);break}});return out}
+addEventListener('DOMContentLoaded',()=>{if(window.CGPresent)CGPresent.init({src:'Equilibrium Park',icon:'🎢',course:'3A',make:cgpMake,hostIn:'#qArea'})});
 </script>
 </body></html>
