@@ -32,5 +32,21 @@
     "collision theory"
   ],
   "version": "5.2",
-  "status": "working"
+  "status": "working",
+  "provides": [
+    {
+      "what": "Particle collision lab with live K readout",
+      "where": "index.html",
+      "use": "Copy the code from index.html (search for \"Particle Lab\")"
+    },
+    {
+      "what": "Ride Line: equilibrium as a theme-park line",
+      "where": "index.html",
+      "use": "Copy the code from index.html (search for \"Ride Line\")"
+    },
+    {
+      "what": "K-expression tile builder",
+      "where": "index.html"
+    }
+  ]
 }
