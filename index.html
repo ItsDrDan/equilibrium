@@ -1267,7 +1267,7 @@ const APPS=[
 function appQ(){const it=pickNew('apps',APPS);return mc({video:it.v,prompt:`<span class="tagchip">${it.tag}</span> ${it.p}`,html:`<div class="rxn">${it.x}</div>`,hint:it.h,choices:it.c,bank:'app',slug:it.p})}
 function shiftDir(r,s){const d=shiftOf(r,s),demo=demoFor(r,s);
  const choices=['R','L','0'].map(x=>[DIRTXT[x],x===d,x===d?reasonOf(r,s):wrongDir(r,s,x)]);
- const q=mc({item:'shift.dir.'+s.t+(s.side||''),video:VID_FOR_STRESS[s.t],prompt:`${s.label.replace(/^./,c=>c.toUpperCase())}. Which way does the equilibrium shift?`,html:rxHTML(r,s.t==='heat'||s.t==='cool'||Math.random()<0.4),hint:HINT_FOR[s.t],choices,keepOrder:true});
+ const q=mc({item:'shift.dir.'+s.t+(s.side||''),video:VID_FOR_STRESS[s.t],prompt:`${s.label.replace(/^./,c=>c.toUpperCase())}. Which way does the equilibrium shift?`,html:rxHTML(r,s.t==='heat'||s.t==='cool'||Math.random()<0.4,!/^(cat|heat|cool)$/.test(s.t)),hint:HINT_FOR[s.t]   /* the pure solid/liquid note only where it bears on the answer */,choices,keepOrder:true});
  if(demo&&Math.random()<0.6)q.lab={kind:'eq',sys:r.sim,demo};return q}
 function shiftSpecies(r,ss){const opts=ss.filter(s=>s.t!=='addS');const s=pick(opts),d=shiftOf(r,s);
  const others=[...r.L.map(e=>['L',e]),...r.R.map(e=>['R',e])].filter(([side,e])=>(e[2]==='g'||e[2]==='aq')&&e!==s.e);if(!others.length)return shiftDir(r,s);
