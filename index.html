@@ -157,7 +157,7 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script><!-- shared number reading (never edited; a change is a new version) -->
-<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="../finalexam/assets/present.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
@@ -1483,7 +1483,7 @@ function audit(n=300){const bad=[],note=m=>{if(bad.length<40)bad.push(m)};
 (()=>{const row=document.querySelector('.btnrow');if(!row||!('IntersectionObserver' in window))return;let vis=false;const apply=()=>{const f=document.querySelector('.ddfb-float');if(f)f.classList.toggle('eq-hide',vis)};
  new IntersectionObserver(es=>{vis=es[0].isIntersecting;apply()}).observe(row);new MutationObserver(apply).observe(document.body,{childList:true})})();
 buildModes();renderJ();renderStart();next();
-/* first-time tour (games/brand/tour.v1.js): once per device for a new student; never over a deep link (textbook boxes); 🧭 Tour replays it */
+/* first-time tour (games/brand/tour.v2.js): once per device for a new student; never over a deep link (textbook boxes); 🧭 Tour replays it */
 if(window.ddTour)ddTour.init({id:'equilibrium',button:'#tourSlot',isNew:()=>!J.xp&&!J.tried,auto:()=>{const P=new URLSearchParams(location.search);return !P.get('mode')&&!P.get('sys')},steps:[
  ['#startHere .start','New here? Do these three in order. Each one gets a ✅ once you try it.'],
  ['#modes','All the modes. Tap one to switch any time. Your progress saves on this device.'],

@@ -2,11 +2,11 @@
 
 Study game for CHEM 3A, matched to the Lecture 28–29 equilibrium slides. Live at https://itsdrdan.github.io/equilibrium/
 
-Current version: 5.2
+Current version: 5.3
 
 - `index.html`: the whole game (standalone). Loads the brand kit (`games/brand/itsdrdan.css`, `embed.js`) and `games/track.js` for anonymous stats.
 - Modes: 🎢 Ride Line (theme-park line model of equilibrium), 🔬 Particle Lab (five live reactions incl. the blood buffer; particles collide like billiard balls and react only at collisions), ↔️ Shift It! (Le Châtelier predictions + real-world medical, biology, engineering scenarios), 🧠 Big Ideas & K, 🧮 Calculate K, 🎯 Skill Check (10 questions → study plan).
-- First-time tour: `games/brand/tour.v1.js` walks a new student through the page once per device (7 short steps; the steps are listed at the end of `tools/page-src.html`). It never starts on its own over a deep link, for a returning student, or in a small frame; the 🧭 Tour button beside "How to use this game" replays it.
+- First-time tour: `games/brand/tour.v2.js` (since v5.3; v1 before) walks a new student through the page once per device (7 short steps; the steps are listed at the end of `tools/page-src.html`). It never starts on its own over a deep link, for a returning student, or in a small frame; the 🧭 Tour button beside "How to use this game" replays it.
 - Deep links (v1.1): `?mode=ride|lab|shift|ideas` opens that mode; `&sys=no2|hi|fescn|hb` picks the Particle Lab reaction (for example `?mode=lab&sys=hb`). A link sets the mode for that visit only and scrolls to the game. The CHEM 3A textbook's Explore It boxes use these.
 - `assets/`: logo, mode and achievement badges (256 px WebP, cut from the ChatGPT art sheets).
 - 📺 Present to class (v5.2, hidden teacher switch): add `?present` to the link (or press Shift+P on a laptop) to send 5 or 10 Skill Check questions to the Final Boss Class Game (`../finalexam/assets/present.js`: projector, phones, teams, teacher report). Typed Calculate K answers become A–D with the game's own slips as wrong choices; three-choice shift questions get a fourth misconception choice; lab tasks and build-K are skipped. See finalexam INSTRUCTORS.md.
