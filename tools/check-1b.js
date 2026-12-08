@@ -47,9 +47,13 @@ function verify(q,where){const c=q.chk;if(!c)return;seen[c.t]=(seen[c.t]||0)+1;
   case'qk':{const r=RX.find(x=>x.id===c.rid),Q=myK(r,c.c),ratio=Q/c.K;n++;const want=ratio<0.3?'R':ratio>3?'L':(ratio>0.95&&ratio<1.05)?'0':'?';
    if(want==='?')bad(`${where} qk borderline Q/K = ${ratio}`);else if(want!==c.ans)bad(`${where} qk key ${c.ans}, re-solved ${want}`);
    n++;if(!q.answer.startsWith({R:'Q < K',L:'Q > K','0':'Q = K'}[want]))bad(`${where} qk answer text "${q.answer}"`);
-   n++;if(!shown(q).includes(nf(c.K,2)))bad(`${where} qk K not shown`);break}
+   n++;if(!shown(q).includes(nf(c.K,3)))bad(`${where} qk K not shown`);
+   /* v6.2: Q and K on screen agree exactly when the key is Q = K, and clearly differ otherwise */
+   n++;const qs=nf(Q,3),ks=nf(c.K,3);if(c.ans==='0'?qs!==ks:qs===ks)bad(`${where} qk shows Q = ${qs}, K = ${ks} with key ${c.ans}`);break}
   case'kp':{const r=RX.find(x=>x.id===c.rid),f=(0.08206*c.T)**myDn(r);near(q.answer,c.toKp?c.K*f:c.K/f,1e-9,where+' Kp/Kc '+c.rid);n++;if(!shown(q).includes(nf(c.K,2))||!shown(q).includes(c.T+' K'))bad(where+' kp givens not shown');break}
-  case'scale':near(q.answer,c.K**c.n,1e-9,where+' scaled K n='+c.n);break;
+  case'scale':{near(q.answer,c.K**c.n,1e-9,where+' scaled K n='+c.n);
+   /* v6.2: forgetting to flip a reversed reaction gets the reversing reason, not the coefficient one */
+   if(c.n<0){n++;const sl=q.slips.find(([v])=>Math.abs(v-c.K**-c.n)<=1e-9*Math.abs(v));if(!sl||!/reversed/.test(sl[1]))bad(where+' scale n='+c.n+' forgot-to-flip reason')}break}
   case'sum':near(q.answer,c.inv?c.K1/c.K2:c.K1*c.K2,1e-9,where+' summed K');break;
   case'iceK':{const r=RX.find(x=>x.id===c.rid),sp=[...r.L.map(e=>[e[1],e[0],-1]),...r.R.map(e=>[e[1],e[0],1])],k=sp.find(s=>s[0]===c.kn);
    const x=k[2]>0?c.E/k[1]:(c.I[c.kn]-c.E)/k[1],E={};sp.forEach(([f,co,sg])=>E[f]=c.I[f]+sg*co*x);
@@ -62,8 +66,8 @@ function verify(q,where){const c=q.chk;if(!c)return;seen[c.t]=(seen[c.t]||0)+1;
   case'iceCan':{const base=Math.min(c.a,c.b),ap=c.f==='AB'?Math.sqrt(c.K*c.a):c.f==='A2B'?Math.sqrt(c.K*c.a/4):Math.sqrt(c.K*c.a*c.b)/2,pct=ap/base*100;
    n++;if(c.ok!==(pct<5))bad(`${where} 5% call ${c.ok} but x/C = ${pct.toFixed(2)}%`);n++;if(pct>1&&pct<12)bad(where+' 5% case too close to call '+pct);
    n++;if(!q.answer.startsWith(pct<5?'Yes: K is tiny':'No: x is too big'))bad(where+' 5% answer text '+q.answer);break}
-  case'kspFromS':{const S=saltBy(c.a),s=c.gL?c.given/MM[S.a]:c.given;near(q.answer,S.m**S.m*S.n**S.n*s**(S.m+S.n),0.002,where+' Ksp from s '+S.a);break}
-  case'sFromKsp':{const S=saltBy(c.a),s=bis(t=>(S.m*t)**S.m*(S.n*t)**S.n-S.ksp,0,1);near(q.answer,c.gL?s*MM[S.a]:s,0.002,where+' s from Ksp '+S.a);break}
+  case'kspFromS':{n++;if(c.a==='Fe(OH)3')bad(where+' Fe(OH)3 in a pure-water item');const S=saltBy(c.a),s=c.gL?c.given/MM[S.a]:c.given;near(q.answer,S.m**S.m*S.n**S.n*s**(S.m+S.n),0.002,where+' Ksp from s '+S.a);break}
+  case'sFromKsp':{n++;if(c.a==='Fe(OH)3')bad(where+' Fe(OH)3 in a pure-water item');const S=saltBy(c.a),s=bis(t=>(S.m*t)**S.m*(S.n*t)**S.n-S.ksp,0,1);near(q.answer,c.gL?s*MM[S.a]:s,0.002,where+' s from Ksp '+S.a);break}
   case'common':{const S=saltBy(c.a),s=bis(t=>(S.m*t+(c.onCat?c.C:0))**S.m*(S.n*t+(c.onCat?0:c.C))**S.n-S.ksp,0,1);near(q.answer,s,1e-6,where+' common ion '+S.a);
    (q.alts||[]).forEach(a=>near(a,s,0.012,where+' common-ion shortcut close enough '+S.a));break}
   case'ppt':{const S=saltBy(c.a),M=c.c1*c.V1/(c.V1+c.V2),X=c.c2*c.V2/(c.V1+c.V2),r=M**S.m*X**S.n/S.ksp;n++;if(c.yes!==(r>1))bad(`${where} ppt key ${c.yes}, Q/Ksp = ${r}`);
