@@ -2,10 +2,11 @@
 
 Study game for CHEM 3A, matched to the Lecture 28–29 equilibrium slides. Live at https://itsdrdan.github.io/equilibrium/
 
-Current version: 6.0
+Current version: 6.3
 
 - CHEM 1B (v6): a "Your course" switch (CHEM 3A / CHEM 1B) sits above the start path; `?course=1B` sets it (saved on the device). 1B adds 🧊 K, Q & ICE (OpenStax Ch 13: Q vs K, Kp = Kc(RT)^Δn, scaling/adding K, ICE tables with a two-step set-up-the-Change-row question, small-x shortcut vs. quadratic) and 🧂 Solubility & Ksp (Ch 15: Ksp expressions, Ksp ⇄ molar solubility, common ion, Q vs Ksp precipitation, selective precipitation, Kf/complex ions, coupled equilibria). Ride Line is 3A-only; the 1B Skill Check uses the 1B topic plan. Deep links: `?course=1B&mode=ice`, `?course=1B&mode=ksp` (a 1B-only mode in `?mode=` also switches the course). The Study Hub links 1B Ch 13 → ice and Ch 15 → ksp.
 - CHEM 1B ICE Tables (v6.1, `?course=1B&mode=tbl`): type the whole ICE table → pick the method → solve (3 steps), numeric tables from one measured value → K, Ksp tables (pure water / common ion), the 5% check, and huge-K complex ions. Problem types follow OpenStax Ch 13/15 and Tro Ch 16/18; every reaction and number is our own (nothing copied from the test bank). The Skill Check's ICE and small-x topics also draw one-step versions (fill the table, or pick the method).
+- Textbook equations (v6.3): symbols set the way OpenStax prints them (italic *K*, *Q*, *x*, *s*, *P*, *R*, *T*, Δ*n*; phase labels like (s) stay upright), "a / b" and "a ÷ b" stacked as fractions, and the math lines of every worked answer shown as centered equations (`ts()` and `dispW()` in `tools/page-src.html`, applied when the page draws a question, so answers and grading are untouched). `node tools/check-typeset.js` proves the text never changes.
 
 - `index.html`: the whole game (standalone). Loads the brand kit (`games/brand/itsdrdan.css`, `embed.js`) and `games/track.js` for anonymous stats.
 - Modes: 🎢 Ride Line (theme-park line model of equilibrium), 🔬 Particle Lab (five live reactions incl. the blood buffer; particles collide like billiard balls and react only at collisions), ↔️ Shift It! (Le Châtelier predictions + real-world medical, biology, engineering scenarios), 🧠 Big Ideas & K, 🧮 Calculate K, 🎯 Skill Check (10 questions → study plan).

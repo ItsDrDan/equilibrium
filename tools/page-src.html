@@ -61,7 +61,12 @@ details.howto ul{margin:0 18px 14px;padding-left:22px;line-height:1.6}
 .task.done{background:#e8f7ec;border:2px solid #8fcf9f}
 .qbox{background:radial-gradient(circle at 50% 0,#f7fbff,#fff 70%);border:2px solid #e1ebf3;border-radius:18px;padding:14px;margin:8px 0;font-size:18px}
 .rxn{font-size:21px;font-weight:800;text-align:center;letter-spacing:.01em}.rxn .dh{display:block;font-size:14.5px;font-weight:700;color:var(--muted);margin-top:2px}
-.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px}.frac>span{padding:0 4px}.frac>span:first-child{border-bottom:2px solid currentColor}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;line-height:1.25}.frac>span{padding:0 4px;white-space:nowrap}.frac>span:first-child{border-bottom:1.6px solid currentColor;padding-bottom:1px}.frac>span:last-child{padding-top:1px}.frac .frac{font-size:.9em}
+.qeq{display:block;width:fit-content;max-width:100%;margin:9px auto;padding:.3em .8em;text-align:center;background:#fff;border:1px solid #e1ebf3;border-radius:12px;line-height:2;font-weight:700;overflow-wrap:anywhere}
+.qeq .nw{display:inline-block;white-space:nowrap}.qso{display:block;text-align:center;font-size:.92em;color:var(--muted);margin:-4px 0}
+.fb .qeq,.hintbox .qeq{background:#ffffffd0;border-color:#d6e6dc}.refcard .qeq{margin:6px auto;padding:.1em .6em;font-size:1.06em}
+:is(.prompt,.qbox,.opt,.fb,.hintbox,.refcard,.qstep) i{font-family:"Times New Roman",Times,Georgia,serif;font-size:1.14em;font-weight:inherit;line-height:1;padding:0 .04em}
+.fb,.hintbox{line-height:1.6}
 .options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .opt{display:flex;gap:10px;align-items:center;text-align:left;background:#fff;border:2px solid #dcd6c8;border-bottom-width:4px;border-radius:16px;padding:10px 14px;min-height:56px;font-size:17px;font-weight:700;cursor:pointer}
 .opt .L{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#e6f2ff;color:#3b82b4;font-size:14px;font-weight:900}
@@ -242,20 +247,20 @@ const modesNow=()=>MODES.filter(m=>!m.c||m.c.includes(COURSE));
 const FALLBACK_VIDEO='qatdA_ALnx8';
 const REFERENCE=[
  ['Equilibrium','Forward rate <b>=</b> reverse rate. Amounts stay <b>constant</b>, not equal. Both reactions keep going (dynamic).'],
- ['Equilibrium constant',`aA + bB ⇌ cC + dD &nbsp; K = <span class="frac"><span>[C]<sup>c</sup>[D]<sup>d</sup></span><span>[A]<sup>a</sup>[B]<sup>b</sup></span></span><br>Products over reactants, coefficients become exponents. Leave out pure solids (s) and liquids (l).`],
- ['Size of K','K &gt; 1: products favored. K &lt; 1: reactants favored. Reverse reaction: K<sub>reverse</sub> = 1/K.'],
+ ['Equilibrium constant',`<span class="qeq"><i>a</i>A + <i>b</i>B ⇌ <i>c</i>C + <i>d</i>D</span><span class="qeq">K = <span class="frac"><span>[C]<sup><i>c</i></sup>[D]<sup><i>d</i></sup></span><span>[A]<sup><i>a</i></sup>[B]<sup><i>b</i></sup></span></span></span>Products over reactants, coefficients become exponents. Leave out pure solids (s) and liquids (l).`],
+ ['Size of K','K &gt; 1: products favored. K &lt; 1: reactants favored. Reverse reaction:<span class="qeq">K<sub>reverse</sub> = 1 / K</span>'],
  ["Le Châtelier's principle",'<table><tr><td>Add a substance</td><td>shift <b>away</b> from it</td></tr><tr><td>Remove a substance</td><td>shift <b>toward</b> it</td></tr><tr><td>Heat, exothermic (ΔH &lt; 0)</td><td>heat is a product: shift <b>left</b></td></tr><tr><td>Heat, endothermic (ΔH &gt; 0)</td><td>heat is a reactant: shift <b>right</b></td></tr><tr><td>Smaller volume (more pressure)</td><td>toward <b>fewer gas</b> moles</td></tr><tr><td>Catalyst; adding (s) or (l)</td><td><b>no shift</b></td></tr></table>Only temperature changes the value of K.'],
- ['Acids and K<sub>a</sub>',`HA + H₂O ⇌ H₃O⁺ + A⁻ &nbsp; K<sub>a</sub> = ${'<span class="frac"><span>[H₃O⁺][A⁻]</span><span>[HA]</span></span>'}<br>Water (l) is left out. K<sub>a</sub> &gt; 1: strong acid; K<sub>a</sub> &lt; 1: weak acid. Acid–base equilibrium favors the side with the <b>weaker acid</b> (smaller K<sub>a</sub>).<br>Strong acids: HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄.`],
+ ['Acids and K<sub>a</sub>',`<span class="qeq">HA + H₂O ⇌ H₃O⁺ + A⁻</span><span class="qeq">K<sub>a</sub> = <span class="frac"><span>[H₃O⁺][A⁻]</span><span>[HA]</span></span></span>Water (l) is left out. K<sub>a</sub> &gt; 1: strong acid; K<sub>a</sub> &lt; 1: weak acid. Acid–base equilibrium favors the side with the <b>weaker acid</b> (smaller K<sub>a</sub>).<br>Strong acids: HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄.`],
  ['🔗 Equilibrium in real life','🩸 Blood buffer: CO₂ + H₂O ⇌ H⁺ + HCO₃⁻ (lungs remove CO₂, kidneys adjust HCO₃⁻) · ⛰️ Hb + O₂ ⇌ HbO₂ (altitude, oxygen therapy) · 🦷 Enamel dissolves when acid removes OH⁻ · 🏭 Haber process: remove NH₃, high pressure · 🥤 Soda fizzes when CO₂ pressure drops'],
  ['🎢 Ride-line model','Line (queue) = reactants · Ride = products · Boarding = forward rate · Back in line = reverse rate · Extra crew = catalyst']];
 /* extra cards for CHEM 1B (OpenStax Chemistry 2e Ch 13 and 15) */
 const REFERENCE_1B=[
  ['Q vs K','Q uses the K expression with the concentrations <b>right now</b>. Q &lt; K: shifts toward products. Q &gt; K: toward reactants. Q = K: at equilibrium.'],
- ['K<sub>p</sub> and K<sub>c</sub>','K<sub>p</sub> = K<sub>c</sub>(RT)<sup>Δn</sup> &nbsp; R = 0.08206 L·atm/(mol·K), T in K, Δn = moles of gas (products − reactants).'],
+ ['K<sub>p</sub> and K<sub>c</sub>','<span class="qeq">K<sub>p</sub> = K<sub>c</sub>(RT)<sup>Δn</sup></span>R = 0.08206 L·atm/(mol·K), T in K, Δn = moles of gas (products − reactants).'],
  ['Combining K','Reverse: 1/K · Multiply coefficients by n: K<sup>n</sup> · Add reactions: K<sub>1</sub> × K<sub>2</sub>'],
  ['ICE tables','<b>I</b>nitial (moles ÷ liters; 0 if none), <b>C</b>hange (coefficient × x: − on the side used up, + on the side that forms; compare Q with K if both sides start above 0), <b>E</b>quilibrium = I + C. Leave solids and liquids out.'],
  ['Which way to solve for x?','<b>Tiny K</b> and a starting amount to drop x next to: drop x, then check the change is under 5% of it. <b>Perfect squares</b> top and bottom: square root. <b>One species each side</b>: straight line. <b>Everything starts at 0</b>: solve directly. <b>Huge K</b>: react all the way, then back up. Otherwise: quadratic formula.'],
- ['K<sub>sp</sub> and solubility','M<sub>m</sub>X<sub>n</sub>(s) ⇌ m M + n X &nbsp; K<sub>sp</sub> = [M]<sup>m</sup>[X]<sup>n</sup> = (ms)<sup>m</sup>(ns)<sup>n</sup>. s = molar solubility (mol/L). A common ion lowers s.'],
+ ['K<sub>sp</sub> and solubility','<span class="qeq">M<sub><i>m</i></sub>X<sub><i>n</i></sub>(s) ⇌ <i>m</i> M + <i>n</i> X</span><span class="qeq">K<sub>sp</sub> = [M]<sup><i>m</i></sup>[X]<sup><i>n</i></sup> = (<i>m</i>s)<sup><i>m</i></sup>(<i>n</i>s)<sup><i>n</i></sup></span>s = molar solubility (mol/L). A common ion lowers s.'],
  ['Will it precipitate?','After mixing, [ion] = c × V ÷ total V, then Q = [M]<sup>m</sup>[X]<sup>n</sup>. Q &gt; K<sub>sp</sub>: a precipitate forms. Q &lt; K<sub>sp</sub>: no precipitate.'],
  ['Complex ions','M + n L ⇌ ML<sub>n</sub> (K<sub>f</sub>, large). Dissolving a salt in a ligand: K = K<sub>sp</sub> × K<sub>f</sub>. Metal ion = Lewis acid, ligand = Lewis base.']];
 /* ============================== HELPERS ============================== */
@@ -352,6 +357,33 @@ function demoFor(r,s){if(!r.sim)return null;const S=SYS[r.sim];
 /* ============================== K expressions ============================== */
 const term=(e,coefAsExp=true)=>coefAsExp?`[${e[1]}]${e[0]>1?`<sup>${e[0]}</sup>`:''}`:`${e[0]>1?e[0]:''}[${e[1]}]`;
 const frac=(n,d)=>d?`<span class="frac"><span>${n||'1'}</span><span>${d}</span></span>`:n;
+/* ============ textbook typesetting (OpenStax style; display only: answers are never read from it) ============
+   ts(html): italic K, Q, x, s, P, R, T and Δn; "a / b" and "a ÷ b" between math terms become stacked fractions.
+   dispW(why): the math lines of a worked answer become centered display equations (prose stays as it is). */
+const TS_U='(?:\\([^()<>]*\\)|\\[[^\\]<>]*\\]|√?\\d[\\d.]*(?: × 10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)?|\\d*[KQxs](?![A-Za-z])|P\\([^()<>]*\\))(?:<su[bp]>[^<]*</su[bp]>)*';
+const TS_OP=`(?:${TS_U})+(?: (?:g/L|g/mol|mol/L|M|atm))?`;
+const TS_FR=new RegExp(`(${TS_OP}) (/|÷) (${TS_OP})`,'g');
+const tsBare=a=>/^\([^()]*\)$/.test(a)?a.slice(1,-1):a;
+const TS_IT=/(Δ)(n)(?![A-Za-z])|(?<![A-Za-z’'#&;])(RT)(?![A-Za-z])|(?<![A-Za-z’'#&;])(?<!\d )(?<!\d)([KQ])(?![A-Za-z⁺⁻₀-₉’'])|(?<![A-Za-z’'#&;])(x)(?![A-Za-z])|(?<![A-Za-z’'#&;])(?<![A-Za-z0-9₀-₉⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]\()(?<!\d )(?<!solids \()(?<!out \()(s)(?![A-Za-z⁻⁺’'])(?!\) (?:and|or) \()|(?<![A-Za-z’'#&;])(P)(?=\()|(?<![A-Za-z’'#&;])([RT])(?= =| in )/g;
+const tsIt=s=>s.replace(TS_IT,(m,d,n)=>d?d+'<i>n</i>':m==='RT'?'<i>R</i><i>T</i>':`<i>${m}</i>`);
+function ts(html){if(html==null)return html;
+ return String(html).replace(/<(?![a-zA-Z\/!])/g,'&lt;').split(/(<svg[\s\S]*?<\/svg>|<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>)/).map((chunk,i)=>{if(i%2)return chunk;
+  chunk=chunk.replace(/(?<![\w.])1\/(K(?:<su[bp]>[^<]*<\/su[bp]>)*)/g,'<span class="frac"><span>1</span><span>$1</span></span>').replace(TS_FR,(m,a,op,b)=>`<span class="frac"><span>${tsBare(a)}</span><span>${tsBare(b)}</span></span>`);
+  return chunk.split(/(<[^>]*>)/).map(p=>p[0]==='<'||!p?p:tsIt(p)).join('')}).join('')}
+const TS_MATH=/^(K|Q|s|x|Δn|P\(|√|\[|\(|\d|−|[⁰¹²³⁴⁵⁶⁷⁸⁹])/,TS_PROSE=/\b(so|the|is|are|because|then|this|that|over|each|as|with|of|to|from|for|only|in|In|Drop|Add|Flip|check|times|less|pure|Rearranged|Both|Then|Products|Reversing|after|After|when|not)\b/;
+/* one centered line: pieces start at =, ≈, >, <, → and never break inside; ", so x = …" becomes a second centered line */
+const tsNw=c=>c.split(/ (?=(?:=|≈|&gt;|&lt;|→) )(?<!(?:&gt;|&lt;) [^ ]+)/).map(p=>`<span class="nw">${p}</span>`).join(' ');
+const tsSo=c=>c.split(/, so (?=(?:<[^>]*>)*[KQxs[](?![a-z]))/).map(tsNw).join(',</span><span class="qso">so</span><span class="qeq">');
+function dispW(w){if(!w)return w;
+ return String(w).split(/(<br>|<div class="icewrap">[\s\S]*?<\/table><\/div>)/).map(seg=>{if(!seg||seg==='<br>'||seg.startsWith('<div'))return seg;
+  const cut=seg.match(/^([\s\S]*?\S)\. (?=(?:<[^>]*>)*[A-Z(])/);const head=cut?cut[1]:seg,tail=cut?seg.slice(cut[0].length):'';
+  const t=head.replace(/<[^>]*>/g,'').trim();
+  if(!TS_MATH.test(t)||!/[=≈→]/.test(t)||TS_PROSE.test(t)){
+   /* prose that ends in a worked line ("…, so K = 1/K² = 2.7."): center that last line */
+   const m=seg.match(/^([\s\S]*?(?:, so |: so |, giving |: |\. ))((?:K|Q|x|s|\[|P\(|Δn|\d|\()[^:]*?[=≈][^:]*?)(\.?)$/);
+   if(m){const mt=m[2].replace(/<[^>]*>/g,'').replace(/, so (?=[KQxs[])/g,' = ');if(TS_MATH.test(mt)&&!TS_PROSE.test(mt)&&!/[,;]/.test(mt))return `${m[1].replace(/ $/,'')}<span class="qeq">${tsSo(m[2].replace(/\.$/,''))}</span>\u0001`}
+   return seg}
+  return `<span class="qeq">${tsSo(head.trim().replace(/\.$/,''))}</span>\u0001${tail}`}).join('').replace(/<br>(?=<span class="qeq">)/g,'').replace(/\u0001(<br>)?/g,'')}
 function kExpr(r,opt={}){const keep=e=>opt.all||(e[2]==='g'||e[2]==='aq');const P=r.R.filter(keep).map(e=>term(e,!opt.mult)),Rr=r.L.filter(keep).map(e=>term(e,!opt.mult));
  const n=(opt.flip?Rr:P),d=(opt.flip?P:Rr);return 'K = '+(opt.sum?frac(n.join(' + '),d.join(' + ')):frac(n.join(''),d.join('')))}
 </script>
@@ -1769,7 +1801,7 @@ function award(assisted){const before=Math.floor(J.xp/100);if(assisted)J.xp+=2;e
 function stats(){[['nCorrect',state.correct],['nStreak',state.streak],['nAssist',state.assist]].forEach(([id,v])=>{const e=$(id);if(e.textContent!==String(v)){e.textContent=v;const p=e.parentElement;p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}})}
 /* Bottom "next" button: appears once a question is finished, so students don't scroll back up past the lab. Mirrors the top button's label. */
 function showNext(on){const b=$('nextBottom');if(!b)return;b.classList.toggle('hidden',!on);if(on)b.textContent=$('newBtn').textContent}
-function fb(k,h){$('fb').className='fb '+k;$('fb').innerHTML=h}
+function fb(k,h){$('fb').className='fb '+k;$('fb').innerHTML=ts(h)}
 function log(ok,shown){if(state.logged)return;state.logged=true;try{if(!window.ddTrack)return;const q=state.q||{},ev={game:'equilibrium',course:COURSE,mode:MODES.find(m=>m.id===state.mode).title,topic:q.topic||q.video||'',correct:!!ok};
  /* question code: fixed-bank multiple choice sends the stored choice order (pick = first choice picked); everything else sends its template with 0 right · 1 wrong · 2 sig figs only · 3 answer shown */
  try{if(q.mcA){ev.item=q.mcA.item;ev.key=q.mcA.key;ev.ver=q.mcA.ver;const i=shown?-1:q.mcA.choices.indexOf(state.sel);if(i>=0)ev.pick=i}
@@ -1816,9 +1848,9 @@ function next(){clearTimeout(tickTask.t);showNext(false);
  const q=GEN[state.mode]();if(state.mode==='quiz'){q.qi=state.quiz.i}state.q=q;state.sel=null;state.done=false;state.logged=false;state.taskPend=false;$('modeTitle').textContent=MODES.find(m=>m.id===state.mode).title+(state.mode==='quiz'?` · ${state.quiz.i+1} of ${state.quiz.plan.length}`:'');
  $('hintBox').className='hintbox';fb('','');
  const sysPick=state.mode==='lab'?`<div class="ctrls" role="group" aria-label="Choose a reaction">${LAB_SYS.map(([k,l])=>`<button type="button" class="chip ${q.lab&&q.lab.sys===k?'on':''}" aria-pressed="${q.lab&&q.lab.sys===k}" data-sys="${k}">${l}</button>`).join('')}</div>`:'';
- let h=sysPick+(state.mode==='quiz'?`<div class="qprog" aria-hidden="true">${state.quiz.plan.map((t,i)=>`<i class="${i<state.quiz.res.length?(state.quiz.res[i].ok?'ok':'no'):i===state.quiz.i?'now':''}"></i>`).join('')}</div><p class="tip">One try per question. No hints until the end.</p>`:'')+`<p class="prompt">${q.prompt}</p>`;
+ let h=sysPick+(state.mode==='quiz'?`<div class="qprog" aria-hidden="true">${state.quiz.plan.map((t,i)=>`<i class="${i<state.quiz.res.length?(state.quiz.res[i].ok?'ok':'no'):i===state.quiz.i?'now':''}"></i>`).join('')}</div><p class="tip">One try per question. No hints until the end.</p>`:'')+`<p class="prompt">${ts(q.prompt)}</p>`;
  if(q.task)h+=`<div class="task" id="taskBox" role="status" aria-live="polite">👉 ${q.task.say}</div>`;
- if(q.html&&!(q.lab&&q.lab.demo))h+=`<div class="qbox">${q.html}</div>`;
+ if(q.html&&!(q.lab&&q.lab.demo))h+=`<div class="qbox">${ts(q.html)}</div>`;
  if(q.lab)h+=`<div id="labHere"></div>${q.lab.demo?'<p class="tip">🔬 This lab is at equilibrium. Answer first; then we\'ll make the change so you can watch it.</p>':''}`;
  if(q.type==='build')h+=kbHTML(q);
  else if(q.type==='num')h+=numHTML(q);
@@ -1832,7 +1864,7 @@ function next(){clearTimeout(tickTask.t);showNext(false);
  $('qArea').querySelectorAll('[data-sys]').forEach(b=>b.onclick=()=>{state.labSys=b.dataset.sys;next()});
  wireOpts(q,$('qArea'));if(q.type==='icefill')wireFill();
  video();stats()}
-const optsHTML=q=>`<div class="options">${q.options.map((o,i)=>`<button type="button" class="opt" aria-pressed="false" data-i="${i}"><span class="L" aria-hidden="true">${i+1}</span><span>${o}</span></button>`).join('')}</div>`;
+const optsHTML=q=>`<div class="options">${q.options.map((o,i)=>`<button type="button" class="opt" aria-pressed="false" data-i="${i}"><span class="L" aria-hidden="true">${i+1}</span><span>${ts(o)}</span></button>`).join('')}</div>`;
 /* the answer buttons of the step on screen now (a 3-step question has earlier, locked steps above) */
 const optsBox=()=>{const a=$('qArea').querySelectorAll('.options');return a[a.length-1]||$('qArea')};
 function wireOpts(q,root){root.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(state.done||state.q!==q)return;state.sel=q.options[+b.dataset.i];root.querySelectorAll('.opt').forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-pressed',x===b);x.classList.remove('wrong')})})}
@@ -1878,17 +1910,17 @@ function finish(revealed,quizWrong){state.done=true;J.tried=J.tried||{};if(!J.tr
  if(q.then&&!quizWrong){const n=q.then;n.qi=q.qi;n.topic=n.topic||q.topic;if(revealed||q.assisted)n.assisted=1;state.q=n;state.done=false;state.logged=false;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=false);
   if(q.type==='mc')optsBox().querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options&&q.options[+b.dataset.i]===q.answer)b.classList.add('right')});
   /* the next step: typed number or multiple choice (3-step ICE: table → method → solve) */
-  const div=document.createElement('div');div.className='qstep';div.innerHTML=`<p class="prompt">${n.stepLabel||'<b>Step 2 of 2:</b> '}${n.prompt.replace('These are the <b>equilibrium</b> concentrations. ','').replace('<b>Step 2 of 2:</b> ','')}</p>`+(n.stepHtml?`<div class="qbox">${n.stepHtml}</div>`:'')+(n.type==='mc'?optsHTML(n):numHTML(n));$('qArea').appendChild(div);
+  const div=document.createElement('div');div.className='qstep';div.innerHTML=`<p class="prompt">${ts((n.stepLabel||'<b>Step 2 of 2:</b> ')+n.prompt.replace('These are the <b>equilibrium</b> concentrations. ','').replace('<b>Step 2 of 2:</b> ',''))}</p>`+(n.stepHtml?`<div class="qbox">${ts(n.stepHtml)}</div>`:'')+(n.type==='mc'?optsHTML(n):numHTML(n));$('qArea').appendChild(div);
   state.sel=null;if(n.type==='mc')wireOpts(n,div);else wireIns();
-  fb('good',(revealed?`👀 <b>Here is this step</b>${q.type==='icefill'?' (filled in above)':q.type==='mc'?' (the right choice is marked)':''}: `:(q.thenMsg||'✅ Expression right! '))+(q.thenWhy!=null?q.thenWhy:q.why)+'<br>'+(q.thenNext||'Now plug in the concentrations ↓'));$('hintBox').className='hintbox';if(n.type!=='mc')$('numIn').focus({preventScroll:true});video();return}
+  fb('good',(revealed?`👀 <b>Here is this step</b>${q.type==='icefill'?' (filled in above)':q.type==='mc'?' (the right choice is marked)':''}: `:(q.thenMsg||'✅ Expression right! '))+dispW(q.thenWhy!=null?q.thenWhy:q.why)+'<br>'+(q.thenNext||'Now plug in the concentrations ↓'));$('hintBox').className='hintbox';if(n.type!=='mc')$('numIn').focus({preventScroll:true});video();return}
  const ansTxt=q.type==='num'?`${nf(q.answer,q.sf)}${q.unit?' '+q.unit:''}`:q.type==='build'?kExpr(q.r):q.type==='icefill'?'The filled-in table:':q.answer;
  if(quizWrong){optsBox().querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options&&q.options[+b.dataset.i]===q.answer)b.classList.add('right')});state.streak=0;log(false);stats();
-  showNext(true);fb('bad',q.type==='build'?`❌ Not this time.${buildWhy}<b>The right expression:</b> ${q.why}`:q.type==='icefill'?`❌ Not this time.${buildWhy}${q.why}`:`❌ Not this time. The answer is <b>${ansTxt}</b>.<br>${q.why}${q.type==='mc'?whyList(q):''}`);return}
+  showNext(true);fb('bad',q.type==='build'?`❌ Not this time.${buildWhy}<b>The right expression:</b> ${dispW(q.why)}`:q.type==='icefill'?`❌ Not this time.${buildWhy}${dispW(q.why)}`:`❌ Not this time. The answer is <b>${ansTxt}</b>.<br>${dispW(q.why)}${q.type==='mc'?whyList(q):''}`);return}
  optsBox().querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options&&q.options[+b.dataset.i]===q.answer)b.classList.add('right')});
  let demo='';if(q.lab&&q.lab.demo){Lab.apply(q.lab.demo);demo=`<br>🔬 <b>Watch the lab above:</b> we just made that change. See the balance beam tip, then level off.`}
- if(!revealed&&q.assisted){state.assist++;state.streak=0;log(false,1);fb('good','✅ Correct! '+q.why+demo+(q.type==='mc'?whyList(q):'')+'<br><small>An earlier step was shown, so no point this time.</small>');award(true)}
- else if(revealed){state.assist++;state.streak=0;log(false,1);fb('good',`👀 <b>${ansTxt}</b><br>${q.why}${demo}${q.type==='mc'?whyList(q):''}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
- else{state.correct++;state.streak++;log(true);confetti();fb('good','✅ Correct! '+q.why+demo+(q.type==='mc'?whyList(q):''));award(false)}stats();
+ if(!revealed&&q.assisted){state.assist++;state.streak=0;log(false,1);fb('good','✅ Correct! '+dispW(q.why)+demo+(q.type==='mc'?whyList(q):'')+'<br><small>An earlier step was shown, so no point this time.</small>');award(true)}
+ else if(revealed){state.assist++;state.streak=0;log(false,1);fb('good',`👀 <b>${ansTxt}</b><br>${dispW(q.why)}${demo}${q.type==='mc'?whyList(q):''}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
+ else{state.correct++;state.streak++;log(true);confetti();fb('good','✅ Correct! '+dispW(q.why)+demo+(q.type==='mc'?whyList(q):''));award(false)}stats();
  showNext(true);const a=document.activeElement;if(!a||a===document.body||a.disabled)$('nextBottom').focus({preventScroll:true})}
 function checkNum(q){const raw=$('numIn').value.trim();if(!raw)return fb('bad','Type your answer first.');
  if(NUM.decimalComma(raw))return fb('bad','Use a period for decimals (type 1.5, not 1,5). Commas only for thousands, like 1,200.');
@@ -1913,14 +1945,14 @@ function check(){if(state.done)return;const q=state.q;if(!state.taskOk)return fb
  if(state.sel!==q.answer&&state.mode==='quiz'){const i=q.options.indexOf(state.sel);optsBox().querySelector(`.opt[data-i="${i}"]`)?.classList.add('wrong');return finish(false,true)}
  if(state.sel!==q.answer){state.streak=0;log(false);stats();const i=q.options.indexOf(state.sel);optsBox().querySelector(`.opt[data-i="${i}"]`)?.classList.add('wrong');const w=q.whys[state.sel];state.sel=null;return fb('bad',`🔎 Not quite. ${w?w+' ':''}<br>💡 ${q.hint}`)}
  finish(false)}
-function hint(){if(state.done)return;$('hintBox').innerHTML='💡 '+state.q.hint+(VIDEO_FOR[state.q.video]?` <button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan explain it</button>`:'');$('hintBox').className='hintbox on'}
+function hint(){if(state.done)return;$('hintBox').innerHTML='💡 '+ts(state.q.hint)+(VIDEO_FOR[state.q.video]?` <button class="linkbtn" onclick="openVideo()">🎥 Watch Dr. Dan explain it</button>`:'');$('hintBox').className='hintbox on'}
 const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 function video(){const v=VIDEO_FOR[state.q?.video];const src=v?`https://www.youtube.com/embed/${v[0]}?start=${v[1]}&rel=0`:`https://www.youtube.com/embed/${FALLBACK_VIDEO}?rel=0`;
  $('vidCard').innerHTML=v?`<small>🎯 Matched to this question</small><b>${esc(v[2])}</b><div class="tip">Starts at ${mmss(v[1])}</div>`:'<small>📺 Equilibrium basics</small>';
  $('player').dataset.want=src;if($('videoPanel').open&&$('player').src!==src)$('player').src=src}
 function openVideo(){$('videoPanel').open=true;$('player').src=$('player').dataset.want;$('videoPanel').scrollIntoView({behavior:'smooth',block:'center'})}
 $('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').src)$('player').src=$('player').dataset.want});
-function renderRef(){$('refBody').innerHTML=(COURSE==='1B'?REFERENCE.slice(0,4).concat(REFERENCE_1B,REFERENCE.slice(4,6)):REFERENCE).map(([t,d])=>`<div class="refcard"><b>${t}</b><div>${d}</div></div>`).join('')}
+function renderRef(){$('refBody').innerHTML=(COURSE==='1B'?REFERENCE.slice(0,4).concat(REFERENCE_1B,REFERENCE.slice(4,6)):REFERENCE).map(([t,d])=>`<div class="refcard"><b>${ts(t)}</b><div>${ts(d)}</div></div>`).join('')}
 /* course switch (CHEM 3A / CHEM 1B): changes the mode cards, start path, reference cards, badges and Skill Check */
 function renderCourse(){const name=COURSES[COURSE];$('courseBadge').textContent='⚖️ Equilibrium • ItsDrDan • '+name;document.title='Equilibrium Park! • ItsDrDan • '+name;
  $('courseSw').querySelectorAll('[data-course]').forEach(b=>{const on=b.dataset.course===COURSE;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});renderRef()}
@@ -1987,15 +2019,15 @@ const CGP_FILL={
  'k.change':['K flips to 1/K','1/K is K for the reverse reaction. A stress on the same reaction never flips K.'],
  'qk.dir':['It stops: Q and K must be equal before anything happens','A mixture that is not at equilibrium reacts until Q = K; it never just stops.'],
  'ksp.sel':['Neither one: mixed ions never precipitate','Each solid forms as soon as its Q passes its K<sub>sp</sub>.']};
-function cgpConv(q){const pr=q.prompt+(q.html?`<div class="qbox">${q.html}</div>`:'');let wr=[],x=[];
+function cgpConv(q){const pr=ts(q.prompt+(q.html?`<div class="qbox">${q.html}</div>`:''));let wr=[],x=[];
  if(q.type==='mc'){shuf(q.options.filter(o=>o!==q.answer)).forEach(o=>{wr.push(o);x.push(q.whys[o]||'')});
   if(wr.length===2){const f=Object.entries(CGP_FILL).find(([k])=>(q.item||'').startsWith(k));if(!f)return null;wr.push(f[1][0]);x.push(f[1][1])}}
  else if(q.type==='num'&&isFinite(q.answer)){const fm=v=>nf(v,q.sf||3)+(q.unit?' '+q.unit:''),right=fm(q.answer),seen=new Set([right]);
   const add=(v,m)=>{if(!isFinite(v)||v<=0&&q.answer>0)return;const s=fm(v);if(seen.has(s))return;seen.add(s);wr.push(s);x.push(m||'')};
   (q.slips||[]).forEach(([v,m])=>add(v,m));[[10,'That is 10 times too big. Check the powers of ten.'],[0.1,'That is 10 times too small. Check the powers of ten.'],[100,'That is 100 times too big. Check the powers of ten and the exponents.']].forEach(([f,m])=>wr.length<3&&add(q.answer*f,m));
-  return wr.length<3?null:{q:pr,c:[right,...wr.slice(0,3)],x:['',...x.slice(0,3)],h:q.hint||'',w:q.why||''}}
+  return wr.length<3?null:{q:pr,c:[right,...wr.slice(0,3)],x:['',...x.slice(0,3)].map(ts),h:ts(q.hint||''),w:ts(dispW(q.why||''))}}
  else return null;
- if(wr.length<3)return null;return {q:pr,c:[q.answer,...wr.slice(0,3)],x:['',...x.slice(0,3)],h:q.hint||'',w:q.why||q.whys[q.answer]||''}}
+ if(wr.length<3)return null;return {q:pr,c:[q.answer,...wr.slice(0,3)].map(ts),x:['',...x.slice(0,3)].map(ts),h:ts(q.hint||''),w:ts(dispW(q.why||q.whys[q.answer]||''))}}
 function cgpMake(n){const plan=n>=10?planNow():shuf([...new Set(COURSE==='1B'?QUIZ_PLAN_1B:QUIZ_PLAN)]).slice(0,n);
  const out=[],seen=new Set();plan.forEach(t=>{for(let k=0;k<25;k++){let q;try{q=topicQ(t)}catch(e){continue}if(!q||q.task||q.lab||q.then||q.type==='build')continue;const c=cgpConv(q);if(!c||seen.has(c.q+c.c[0]))continue;seen.add(c.q+c.c[0]);c.t=(TOPICS[t]||[t])[0];out.push(c);break}});return out}
 addEventListener('DOMContentLoaded',()=>{if(window.CGPresent)CGPresent.init({src:'Equilibrium Park',icon:'🎢',course:COURSE,make:cgpMake,hostIn:'#qArea'})});
