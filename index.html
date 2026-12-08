@@ -1453,7 +1453,9 @@ function openVideo(){$('videoPanel').open=true;$('player').src=$('player').datas
 $('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').src)$('player').src=$('player').dataset.want});
 $('refBody').innerHTML=REFERENCE.map(([t,d])=>`<div class="refcard"><b>${t}</b><div>${d}</div></div>`).join('');
 $('checkBtn').onclick=check;$('hintBtn').onclick=hint;$('showBtn').onclick=()=>{if(!state.done){if(!state.taskOk){state.taskOk=true}finish(true)}};/* Jump (not smooth-scroll) to the new question once it has drawn: iOS Safari cancels a smooth scroll while the lab rebuilds the page. */
-$('nextBottom').onclick=()=>{$('newBtn').click();const go=()=>{const t=$('qArea').getBoundingClientRect().top+scrollY-10;window.scrollTo(0,Math.max(0,t))};
+$('nextBottom').onclick=()=>{$('newBtn').click();
+ if(window.ddView){ddView.toQuestion($('qArea'));setTimeout(()=>{const f=$('qArea').querySelector('.opt,#numIn,.kbrow button,.chip');if(f)f.focus({preventScroll:true})},300);return}/* shared helper, in the tap: also moves Canvas on iPhone */
+ const go=()=>{const t=$('qArea').getBoundingClientRect().top+scrollY-10;window.scrollTo(0,Math.max(0,t))};
  requestAnimationFrame(()=>requestAnimationFrame(()=>{go();setTimeout(go,250);setTimeout(()=>{const f=$('qArea').querySelector('.opt,#numIn,.kbrow button,.chip');if(f)f.focus({preventScroll:true})},300)}))};
 $('newBtn').onclick=()=>{if(state.mode==='quiz'&&state.quiz&&!state.quiz.over&&!state.done)return fb('bad','Answer this question first. (Each question gets one try.)');next()};
 {let armed=0;$('resetBtn').onclick=()=>{if(!armed){$('resetBtn').textContent='Tap again to confirm';armed=setTimeout(()=>{armed=0;$('resetBtn').textContent='Reset progress'},4000);return}clearTimeout(armed);armed=0;J=jBlank();try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}$('resetBtn').textContent='Reset progress';renderJ()}}
