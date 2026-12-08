@@ -2,6 +2,8 @@
    with its OWN math, independent of the game's formulas:
    - Q vs K, Kp = Kc(RT)^Δn (Δn counted here from the phases), K for scaled or added reactions (the added equations are balanced species by species)
    - ICE tables: x from the measured concentration; small-x / quadratic / perfect-square answers by bisection on the K expression; the 5% call
+   - ICE Tables mode: every box of the typed table (direction from its own Q vs K), the right method (its own linear / perfect-square /
+     5%-rule tests), x by bisection, tables from one measured value, the 5% check; correct typed tables pass and broken ones fail
    - Ksp ⇄ molar solubility (bisection), g/L with molar masses computed here from questionbank/data/elements.json, common ion (bisection),
      will a precipitate form (dilution + Q), which solid forms first, free metal ion with Kf (exact bisection), K = Ksp × Kf and solubility in a ligand
    Every generated question also gets the general checks (answer shown with the right sig figs, a reason for each wrong choice, no undefined/NaN text). */
@@ -10,7 +12,7 @@ const html=fs.readFileSync(path.join(__dirname,'..',process.argv[2]||'index.html
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 global.state={labSys:null};global.window={};global.location={search:''};
 (0,eval)(scripts.slice(0,4).join('\n;\n').replace('const GEN={','var GEN={')+
- ';Object.assign(globalThis,{GEN,topicQ,QUIZ_PLAN_1B,nf,NUM,RX,SALTS,CPLX,KSUM,IDEAS13,IDEAS15,kbErrors,qkQ,kpQ,kManQ,iceFindK,iceX,kspBuildQ,kspFromSQ,sFromKspQ,commonIonQ,pptQ,selQ,complexQ,coupledQ,setCourse:c=>{COURSE=c}})');
+ ';Object.assign(globalThis,{GEN,topicQ,QUIZ_PLAN_1B,nf,NUM,RX,SALTS,CPLX,KSUM,IDEAS13,IDEAS15,kbErrors,qkQ,kpQ,kManQ,iceFindK,iceX,kspBuildQ,kspFromSQ,sFromKspQ,commonIonQ,pptQ,selQ,complexQ,coupledQ,tblSetupQ,tblNumQ,tblKspQ,tblBigQ,tblPctQ,parseLin,iceFillErrors,setCourse:c=>{COURSE=c}})');
 setCourse('1B');
 let fails=0,n=0;const bad=m=>{if(fails++<40)console.log('FAIL',m)};
 const rel=(a,b)=>Math.abs(a-b)/Math.abs(b);
@@ -71,9 +73,51 @@ function verify(q,where){const c=q.chk;if(!c)return;seen[c.t]=(seen[c.t]||0)+1;
   case'kf':{const y=bis(t=>{const cx=c.CM-t,L=c.L0-c.n*cx;return -(cx/(t*L**c.n)-c.kf)},1e-300,c.CM);/* Kf(y) falls as y rises */near(q.answer,y,0.005,where+' free metal ion');break}
   case'couple':{const S=saltBy(c.a);near(q.answer,S.ksp*c.kf,1e-9,where+' K = Ksp × Kf');break}
   case'dissolve':{const S=saltBy(c.a),K=S.ksp*c.kf,s=bis(t=>t*t/(c.L0-2*t)**2-K,0,c.L0/2*(1-1e-12));near(q.answer,s,1e-6,where+' solubility in ligand '+S.a);break}
+  case'tblFill':{const sp=mySp(c.r),Q0=sp.reduce((p,o,j)=>p*c.I[j]**(o.s*o.c),1),d=Q0<c.K?1:-1;n++;if(Math.abs(Math.log(Q0/c.K))<0.5)bad(where+' Q too close to K to call the direction');
+   tblCellsOk(q,sp,c.I,d,where);
+   n++;if(/with\s*[.,]|with and|\(\s*\)|  /.test(q.prompt.replace(/<[^>]+>/g,'')))bad(where+' broken start sentence: '+q.prompt);
+   /* every starting amount is in the problem text */
+   sp.forEach((o,j)=>{if(!c.I[j])return;n++;const t=q.prompt;if(q.mol){if(!t.includes(q.molS[j]+' mol')||rel(+q.molS[j]/+q.VS,c.I[j])>1e-9)bad(where+' moles/volume do not give I for '+o.f)}else if(!t.includes(nf(c.I[j],3))&&!t.includes(nf(c.I[j],2)))bad(where+' starting amount not in the prompt: '+o.f)});break}
+  case'tblMeth':{const sp=mySp(c.r),m=myMethod(sp,c.I,c.d,c.K);n++;if(m!==c.m)bad(`${where} method key ${c.m}, re-solved ${m}`);
+   n++;if(!q.answer.startsWith(M_START[m]||'??'))bad(where+' method answer text '+q.answer);break}
+  case'tblX':{const sp=mySp(c.r),x=myX(sp,c.I,c.d,c.K),E=sp.map((o,j)=>c.I[j]+c.d*o.s*o.c*x);n++;if(E.some(v=>!(v>0)))bad(where+' negative E');
+   near(q.answer,c.ask<0?x:E[c.ask],1e-6,where+' ICE x '+c.m);(q.alts||[]).forEach(a=>near(a,q.answer,0.05,where+' shortcut within 5% of exact'));break}
+  case'tblNum':{const sp=mySp(c.r),o=sp[c.kj],x=Math.abs(c.Ek-c.I[c.kj])/o.c,E=sp.map((s,j)=>c.I[j]+s.s*s.c*x);n++;if(E.some(v=>v<0.0995))bad(where+' E below 0.100');
+   n++;if(!q.prompt.includes(c.Ek.toFixed(3)))bad(where+' measured value not shown');
+   q.cells.forEach(z=>{n++;const want=z.r==='I'?c.I[z.j]:z.r==='C'?sp[z.j].s*sp[z.j].c*x:E[z.j];if(z.e.b||Math.abs(z.e.a-want)>1e-9)bad(`${where} numeric ${z.r} box for ${sp[z.j].f}: ${z.e.a} vs ${want}`)});
+   fillTry(q,where);break}
+  case'tblNumK':{const sp=mySp(c.r),o=sp[c.kj],x=Math.abs(c.Ek-c.I[c.kj])/o.c,E={};sp.forEach((s,j)=>E[s.f]=c.I[j]+s.s*s.c*x);near(q.answer,myK(c.r,E),1e-6,where+' K from the E row');break}
+  case'tblPct':near(q.answer,c.c*c.xs/c.I*100,1e-9,where+' percent');n++;if(!q.prompt.includes(nf(c.xs,2)))bad(where+' shortcut x not shown');n++;if(c.pct>3&&c.pct<8)bad(where+' 5% call too close');break;
+  case'tblPctOk':n++;if(c.ok!==(c.pct<5))bad(where+' 5% call');n++;if(q.answer.startsWith('Yes: under')!==(c.pct<5))bad(where+' 5% answer text');break;
   default:bad(where+' unknown chk '+c.t)}}
+/* ---------- ICE Tables mode: own species list, method, x and typed-table tests ---------- */
+function mySp(r){return [...r.L.filter(keep).map(e=>({f:e[1],c:e[0],s:-1})),...r.R.filter(keep).map(e=>({f:e[1],c:e[0],s:1}))]}
+const M_START={small:'Drop x',quad:'Keep x',square:'Take the square root',linear:'Solve it directly',direct:'Nothing to drop'};
+function myX(sp,I,d,K){const lim=Math.min(1e3,...sp.map((o,j)=>d*o.s<0?I[j]/o.c:Infinity))*(1-1e-12);
+ const lq=x=>sp.reduce((t,o,j)=>t+o.s*o.c*Math.log(I[j]+d*o.s*o.c*x),0);return bis(x=>d*(lq(x)-Math.log(K)),0,lim)}
+function myMethod(sp,I,d,K){if(sp.length===2&&sp[0].c===1&&sp[1].c===1&&sp[0].s===-sp[1].s)return 'linear';if(I.every(v=>v===0))return 'direct';
+ const even=s=>{const g={};sp.forEach((o,j)=>{if(o.s===s){const k=I[j]+'/'+d*o.s*o.c;g[k]=(g[k]||0)+o.c}});return Object.values(g).every(e=>e%2===0)};if(even(1)&&even(-1))return 'square';
+ /* the shortcut, done here: starting amounts kept, zero boxes become c·x; K = A·x^p */
+ let A=1,p=0;sp.forEach((o,j)=>{if(I[j]>0)A*=I[j]**(o.s*o.c);else{A*=o.c**(o.s*o.c);p+=o.s*o.c}});if(!p)return 'quad';
+ const xa=(K/A)**(1/p),pct=Math.max(...sp.map((o,j)=>I[j]>0?o.c*xa/I[j]*100:0)),xe=myX(sp,I,d,K);
+ if(pct<5){n++;if(rel(xa,xe)>0.05)bad('shortcut passes 5% but misses exact x by '+rel(xa,xe));return 'small'}return 'quad'}
+const numS=v=>String(Number(v.toPrecision(4)));
+function tblCellsOk(q,sp,I,d,where){n++;if(q.cols.join('|')!==sp.map(o=>o.f).join('|'))bad(where+' columns '+q.cols);
+ q.cells.forEach(z=>{const o=sp[z.j],del=d*o.s*o.c,want=z.r==='I'?{a:I[z.j],b:0}:z.r==='C'?{a:0,b:del}:{a:I[z.j],b:del};n++;
+  if(Math.abs(z.e.a-want.a)>1e-9||z.e.b!==want.b)bad(`${where} ${z.r} box for ${o.f}: ${JSON.stringify(z.e)} vs ${JSON.stringify(want)}`)});fillTry(q,where)}
+/* a student's correct typing passes; each kind of slip is caught with a reason */
+function fillTry(q,where){const typed=q.cells.map(z=>z.give?'':z.e.b?`${z.e.a?numS(z.e.a)+' ':''}${z.e.b<0?'−':'+'} ${Math.abs(z.e.b)===1?'':Math.abs(z.e.b)}x`:numS(z.e.a));
+ n++;let r=iceFillErrors(q,typed);if(r.errs.length)bad(`${where} correct table rejected: ${typed.join(' | ')} → ${r.errs.map(e=>e[1]).join(' / ')}`);
+ n++;r=iceFillErrors(q,q.cells.map(z=>z.t));if(r.errs.length)bad(where+' the shown answer table is rejected');
+ const tryBad=(k,v,what)=>{const t=typed.slice();t[k]=v;const e=iceFillErrors(q,t);n++;if(!e.errs.some(x=>x[0]===k&&x[1]))bad(`${where} ${what} not caught: ${v}`)};
+ q.cells.forEach((z,k)=>{if(z.give)return;
+  if(z.r==='C'&&z.e.b)tryBad(k,`${z.e.b<0?'+':'−'} ${Math.abs(z.e.b)===1?'':Math.abs(z.e.b)}x`,'sign flip');
+  if(z.r==='C'&&Math.abs(z.e.b)>1)tryBad(k,`${z.e.b<0?'−':''}x`,'missing coefficient');
+  if(z.r==='E'&&z.e.a&&z.e.b)tryBad(k,`${z.e.b<0?'−':''}${Math.abs(z.e.b)===1?'':Math.abs(z.e.b)}x`,'E without I');
+  if(z.r==='I'&&z.e.a)tryBad(k,numS(z.e.a*1.1),'wrong I');
+  if(!z.e.b&&z.e.a)tryBad(k,numS(-z.e.a*0.9)+'x','x in a number box')})}
 /* ---------- general checks + re-solve, over many random questions ---------- */
-function general(q,where){const all=[q,q.then].filter(Boolean);
+function general(q,where){const all=[];for(let z=q;z;z=z.then)all.push(z);n++;if(all.length>3)bad(where+' chain longer than 3');
  for(const z of all){n++;const txt=[z.prompt,z.html,z.hint,z.why,z.stepHtml,...(z.options||[]),...Object.values(z.whys||{}),...(z.slips||[]).map(s=>s[1])].join(' ');
   if(/undefined|NaN|Infinity|\[object/.test(txt))bad(`${where} bad text in ${z.item}: ${txt.slice(0,160)}`);
   if(!z.prompt||!z.hint||!z.why)bad(where+' missing prompt/hint/why '+z.item);if(!z.topic)bad(where+' no topic '+z.item);
@@ -83,12 +127,15 @@ function general(q,where){const all=[q,q.then].filter(Boolean);
   else if(z.type==='mc'){if(!z.options.includes(z.answer))bad(where+' answer missing');if(new Set(z.options).size!==z.options.length)bad(where+' duplicate options '+z.options);
    z.options.forEach(o=>{if(o!==z.answer&&!z.whys[o])bad(`${where} no reason for "${o}"`)});verify(z,where)}
   else if(z.type==='build'){z.rows.forEach((x,i)=>z.st[i]={p:x.want,e:x.want==='out'?1:x.coef});if(kbErrors(z).length)bad(where+' correct Ksp build rejected');
-   const o=z.rows.findIndex(x=>x.want==='out');if(o>=0){z.st[o]={p:'top',e:1};if(!kbErrors(z).length)bad(where+' kept a solid in K')}}}
+   const o=z.rows.findIndex(x=>x.want==='out');if(o>=0){z.st[o]={p:'top',e:1};if(!kbErrors(z).length)bad(where+' kept a solid in K')}}
+  else if(z.type==='icefill'){n++;if(!z.cells.length||!z.cells.every(c=>c.e&&isFinite(c.e.a)&&isFinite(c.e.b)))bad(where+' icefill cells');verify(z,where)}
+  if(all.length>2&&z!==q&&!z.stepLabel)bad(where+' step without a label '+z.item)}
  if(q.then&&q.item==='ice.change'){/* the right Change row: reactants −coef·x, products +coef·x, in column order */
   const sp=q.html.match(/<th scope="col">\[(.*?)\]<\/th>/g).map(t=>t.replace(/<[^>]+>|\[|\]/g,''));const r=RX.find(x=>x.id===q.then.chk.rid);
   const want=sp.map(f=>{const L=r.L.find(e=>e[1]===f),R=r.R.find(e=>e[1]===f),e=L||R;return (L?'−':'+')+(e[0]===1?'':e[0])+'x'}).join(', ');n++;if(q.answer!==want)bad(`${where} change row ${q.answer} vs ${want}`)}}
 const N=+process.env.N||2500;
-for(const [name,g] of Object.entries({'mode ice':GEN.ice,'mode ksp':GEN.ksp,'quiz':GEN.quiz,qkQ,kpQ,kManQ,'iceFindK':()=>iceFindK(true),'iceX':()=>iceX(true,'x'),'iceSq':()=>iceX(false,'sq'),kspBuildQ,kspFromSQ,sFromKspQ,commonIonQ,pptQ,selQ,complexQ,coupledQ}))
+for(const [name,g] of Object.entries({'mode ice':GEN.ice,'mode ksp':GEN.ksp,'quiz':GEN.quiz,qkQ,kpQ,kManQ,'iceFindK':()=>iceFindK(true),'iceX':()=>iceX(true,'x'),'iceSq':()=>iceX(false,'sq'),kspBuildQ,kspFromSQ,sFromKspQ,commonIonQ,pptQ,selQ,complexQ,coupledQ,'mode tbl':GEN.tbl,'tbl small':()=>tblSetupQ('small'),'tbl quad':()=>tblSetupQ('quad'),'tbl square':()=>tblSetupQ('square'),'tbl linear':()=>tblSetupQ('linear'),'tbl direct':()=>tblSetupQ('direct'),
+  tblNumQ:()=>tblNumQ(),tblKspQ:()=>tblKspQ(),tblBigQ,tblPctQ}))
  for(let i=0;i<N;i++){let q;try{q=g()}catch(e){bad(name+' throws '+e.message);break}general(q,name)}
 for(const t of QUIZ_PLAN_1B)for(let i=0;i<300;i++){const q=topicQ(t);n++;if(q.then||q.task)bad('Skill Check question has a step/task: '+t);general(q,'quiz '+t)}
 /* every fixed concept question: one right answer, reasons for the others; the worked numbers in the AgCl vs Ag₂CrO₄ item */
@@ -96,5 +143,9 @@ for(const it of [...IDEAS13,...IDEAS15]){n++;if(it.c.filter(c=>c[1]).length!==1)
 {const sA=Math.sqrt(1.6e-10),sB=bis(t=>(2*t)**2*t-9.0e-12,0,1),it=IDEAS15.find(x=>/Ag₂CrO₄/.test(x.p));n++;if(!(it.c[0][0].includes(nf(sB,2))&&it.c[0][0].includes(nf(sA,2))&&sB>sA))bad('AgCl vs Ag₂CrO₄ numbers '+nf(sA,2)+' '+nf(sB,2))}
 /* the 3A side is unchanged: no 1B mode or topic in a 3A Skill Check */
 setCourse('3A');for(let i=0;i<300;i++){const q=GEN.quiz();n++;if(['qk','kp','ice','smallx','ksp','common','ppt','complex','lec'].includes(q.topic))bad('3A quiz drew a 1B topic '+q.topic)}
-for(const t of ['qk','kp','scale','sum','iceK','iceX','iceCan','kspFromS','sFromKsp','common','ppt','sel','kf','couple','dissolve']){n++;if(!(seen[t]>=50))bad('re-solved too few '+t+' questions: '+(seen[t]||0))}
+/* the box parser: numbers, x terms, unicode minus, E notation; junk is refused */
+for(const [t,want] of [['0.250',{a:0.25,b:0}],['−2x',{a:0,b:-2}],['0.250 − 2x',{a:0.25,b:-2}],['+x',{a:0,b:1}],['x',{a:0,b:1}],['1.2e-3 + 3x',{a:0.0012,b:3}],['-x+0.5',{a:0.5,b:-1}],['0',{a:0,b:0}],['.5',{a:0.5,b:0}]]){n++;const g=parseLin(t);if(!g||g.err||Math.abs(g.a-want.a)>1e-12||g.b!==want.b)bad('parseLin '+t+' → '+JSON.stringify(g))}
+for(const t of ['x2','2e','-','abc','0.25 0.5','2xx']){n++;const g=parseLin(t);if(!g||!g.err)bad('parseLin should refuse '+t+' → '+JSON.stringify(g))}
+n++;if(parseLin('  ')!==null)bad('parseLin empty');
+for(const t of ['qk','kp','scale','sum','iceK','iceX','iceCan','kspFromS','sFromKsp','common','ppt','sel','kf','couple','dissolve','tblFill','tblMeth','tblX','tblNum','tblNumK','tblPct','tblPctOk']){n++;if(!(seen[t]>=50))bad('re-solved too few '+t+' questions: '+(seen[t]||0))}
 console.log('re-solved per type:',JSON.stringify(seen));console.log(`molar masses: ${fromBank} of ${Object.keys(MASS).length} elements from questionbank/data/elements.json`);console.log(fails?`${fails} problems`:`OK · ${n} checks (CHEM 1B: K, Q & ICE + Solubility & Ksp)`);process.exit(fails?1:0);
