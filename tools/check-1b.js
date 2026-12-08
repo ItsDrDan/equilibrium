@@ -79,15 +79,28 @@ function verify(q,where){const c=q.chk;if(!c)return;seen[c.t]=(seen[c.t]||0)+1;
    /* every starting amount is in the problem text */
    sp.forEach((o,j)=>{if(!c.I[j])return;n++;const t=q.prompt;if(q.mol){if(!t.includes(q.molS[j]+' mol')||rel(+q.molS[j]/+q.VS,c.I[j])>1e-9)bad(where+' moles/volume do not give I for '+o.f)}else if(!t.includes(nf(c.I[j],3))&&!t.includes(nf(c.I[j],2)))bad(where+' starting amount not in the prompt: '+o.f)});break}
   case'tblMeth':{const sp=mySp(c.r),m=myMethod(sp,c.I,c.d,c.K);n++;if(m!==c.m)bad(`${where} method key ${c.m}, re-solved ${m}`);
+   /* every reason that quotes the 5% check must be true */ const sc=myShortcut(sp,c.I,c.K);
+   Object.values(q.whys||{}).forEach(w=>{n++;if(sc&&/over 5%/.test(w)&&sc.pct<5)bad(where+' reason says over 5% but the shortcut is '+sc.pct.toFixed(2)+'%');if(sc&&/(under 5%|passes the 5%)/.test(w)&&sc.pct>=5)bad(where+' reason says under 5% but it is '+sc.pct.toFixed(2)+'%')});
    n++;if(!q.answer.startsWith(M_START[m]||'??'))bad(where+' method answer text '+q.answer);break}
   case'tblX':{const sp=mySp(c.r),x=myX(sp,c.I,c.d,c.K),E=sp.map((o,j)=>c.I[j]+c.d*o.s*o.c*x);n++;if(E.some(v=>!(v>0)))bad(where+' negative E');
-   near(q.answer,c.ask<0?x:E[c.ask],1e-6,where+' ICE x '+c.m);(q.alts||[]).forEach(a=>near(a,q.answer,0.05,where+' shortcut within 5% of exact'));break}
+   const exact=c.ask<0?x:E[c.ask],sc=myShortcut(sp,c.I,c.K);
+   if(c.m==='small'&&c.ask>=0&&c.I[c.ask]===0){near(q.answer,sp[c.ask].c*sc.xa,1e-9,where+' small-x key = the shortcut answer');n++;if(!(q.alts||[]).some(a=>rel(a,exact)<1e-6))bad(where+' exact answer not accepted');near(q.answer,exact,0.05,where+' shortcut within 5% of exact')}
+   else{near(q.answer,exact,1e-6,where+' ICE x '+c.m);(q.alts||[]).forEach(a=>near(a,q.answer,0.05,where+' shortcut within 5% of exact'))}
+   /* the working shows x to 3 sig figs: that x must give the same answer */
+   if(c.m!=='small'&&c.ask>=0){const xr=Number(x.toPrecision(3)),o=sp[c.ask];near(c.I[c.ask]+c.d*o.s*o.c*xr,q.answer,0.006,where+' answer from the shown x (cancellation)')}
+   if(c.m==='quad'){/* own coefficients: no vanishing x² term; the shown equation gives x */
+    const P=t=>{let N=1,D=1;sp.forEach((o,j)=>{const v=c.I[j]+c.d*o.s*o.c*t;if(o.s>0)N*=v**o.c;else D*=v**o.c});return N-c.K*D},c0=P(0),a=(P(1)+P(-1))/2-c0,b=(P(1)-P(-1))/2;
+    n++;if(Math.abs(a)<0.01*Math.max(Math.abs(b),Math.abs(c0)))bad(where+' quadratic with a vanishing x² term');
+    const mm=q.why.replace(/<[^>]+>/g,'').match(/Multiply out: (.+?)x² ([+−]) (.+?)x ([+−]) (.+?) = 0/);n++;
+    if(!mm)bad(where+' no quadratic shown');else{const v=t=>NUM.parseValue(t.trim()),A=v(mm[1]),B=(mm[2]==='−'?-1:1)*v(mm[3]),C=(mm[4]==='−'?-1:1)*v(mm[5]),Dd=B*B-4*A*C;
+     n++;if(!(Dd>=0&&[1,-1].some(g=>rel((-B+g*Math.sqrt(Dd))/(2*A),x)<=0.005)))bad(`${where} shown quadratic ${mm[0]} does not give x = ${x}`)}}
+   break}
   case'tblNum':{const sp=mySp(c.r),o=sp[c.kj],x=Math.abs(c.Ek-c.I[c.kj])/o.c,E=sp.map((s,j)=>c.I[j]+s.s*s.c*x);n++;if(E.some(v=>v<0.0995))bad(where+' E below 0.100');
    n++;if(!q.prompt.includes(c.Ek.toFixed(3)))bad(where+' measured value not shown');
    q.cells.forEach(z=>{n++;const want=z.r==='I'?c.I[z.j]:z.r==='C'?sp[z.j].s*sp[z.j].c*x:E[z.j];if(z.e.b||Math.abs(z.e.a-want)>1e-9)bad(`${where} numeric ${z.r} box for ${sp[z.j].f}: ${z.e.a} vs ${want}`)});
    fillTry(q,where);break}
   case'tblNumK':{const sp=mySp(c.r),o=sp[c.kj],x=Math.abs(c.Ek-c.I[c.kj])/o.c,E={};sp.forEach((s,j)=>E[s.f]=c.I[j]+s.s*s.c*x);near(q.answer,myK(c.r,E),1e-6,where+' K from the E row');break}
-  case'tblPct':near(q.answer,c.c*c.xs/c.I*100,1e-9,where+' percent');n++;if(!q.prompt.includes(nf(c.xs,2)))bad(where+' shortcut x not shown');n++;if(c.pct>3&&c.pct<8)bad(where+' 5% call too close');break;
+  case'tblPct':near(q.answer,c.c*c.xs/c.I*100,1e-9,where+' percent');n++;if(/\.$/.test(nf(q.answer,2)))bad(where+' percent shown with a trailing point: '+nf(q.answer,2));n++;if(!q.prompt.includes(nf(c.xs,2)))bad(where+' shortcut x not shown');n++;if(c.pct>3&&c.pct<8)bad(where+' 5% call too close');break;
   case'tblPctOk':n++;if(c.ok!==(c.pct<5))bad(where+' 5% call');n++;if(q.answer.startsWith('Yes: under')!==(c.pct<5))bad(where+' 5% answer text');break;
   default:bad(where+' unknown chk '+c.t)}}
 /* ---------- ICE Tables mode: own species list, method, x and typed-table tests ---------- */
@@ -95,6 +108,8 @@ function mySp(r){return [...r.L.filter(keep).map(e=>({f:e[1],c:e[0],s:-1})),...r
 const M_START={small:'Drop x',quad:'Keep x',square:'Take the square root',linear:'Solve it directly',direct:'Nothing to drop'};
 function myX(sp,I,d,K){const lim=Math.min(1e3,...sp.map((o,j)=>d*o.s<0?I[j]/o.c:Infinity))*(1-1e-12);
  const lq=x=>sp.reduce((t,o,j)=>t+o.s*o.c*Math.log(I[j]+d*o.s*o.c*x),0);return bis(x=>d*(lq(x)-Math.log(K)),0,lim)}
+function myShortcut(sp,I,K){let A=1,p=0;sp.forEach((o,j)=>{if(I[j]>0)A*=I[j]**(o.s*o.c);else{A*=o.c**(o.s*o.c);p+=o.s*o.c}});if(!p)return null;
+ const xa=(K/A)**(1/p);return {xa,pct:Math.max(...sp.map((o,j)=>I[j]>0?o.c*xa/I[j]*100:0))}}
 function myMethod(sp,I,d,K){if(sp.length===2&&sp[0].c===1&&sp[1].c===1&&sp[0].s===-sp[1].s)return 'linear';if(I.every(v=>v===0))return 'direct';
  const even=s=>{const g={};sp.forEach((o,j)=>{if(o.s===s){const k=I[j]+'/'+d*o.s*o.c;g[k]=(g[k]||0)+o.c}});return Object.values(g).every(e=>e%2===0)};if(even(1)&&even(-1))return 'square';
  /* the shortcut, done here: starting amounts kept, zero boxes become c·x; K = A·x^p */
@@ -144,8 +159,8 @@ for(const it of [...IDEAS13,...IDEAS15]){n++;if(it.c.filter(c=>c[1]).length!==1)
 /* the 3A side is unchanged: no 1B mode or topic in a 3A Skill Check */
 setCourse('3A');for(let i=0;i<300;i++){const q=GEN.quiz();n++;if(['qk','kp','ice','smallx','ksp','common','ppt','complex','lec'].includes(q.topic))bad('3A quiz drew a 1B topic '+q.topic)}
 /* the box parser: numbers, x terms, unicode minus, E notation; junk is refused */
-for(const [t,want] of [['0.250',{a:0.25,b:0}],['−2x',{a:0,b:-2}],['0.250 − 2x',{a:0.25,b:-2}],['+x',{a:0,b:1}],['x',{a:0,b:1}],['1.2e-3 + 3x',{a:0.0012,b:3}],['-x+0.5',{a:0.5,b:-1}],['0',{a:0,b:0}],['.5',{a:0.5,b:0}]]){n++;const g=parseLin(t);if(!g||g.err||Math.abs(g.a-want.a)>1e-12||g.b!==want.b)bad('parseLin '+t+' → '+JSON.stringify(g))}
-for(const t of ['x2','2e','-','abc','0.25 0.5','2xx']){n++;const g=parseLin(t);if(!g||!g.err)bad('parseLin should refuse '+t+' → '+JSON.stringify(g))}
+for(const [t,want] of [['0.250',{a:0.25,b:0}],['−2x',{a:0,b:-2}],['0.250 − 2x',{a:0.25,b:-2}],['+x',{a:0,b:1}],['x',{a:0,b:1}],['1.2e-3 + 3x',{a:0.0012,b:3}],['-x+0.5',{a:0.5,b:-1}],['0',{a:0,b:0}],['.5',{a:0.5,b:0}],['0,250',{a:0.25,b:0}],['(0.5 − x)',{a:0.5,b:-1}],['0.250 M',{a:0.25,b:0}],['0.40 atm',{a:0.4,b:0}],['0,5-2x',{a:0.5,b:-2}]]){n++;const g=parseLin(t);if(!g||g.err||Math.abs(g.a-want.a)>1e-12||g.b!==want.b)bad('parseLin '+t+' → '+JSON.stringify(g))}
+for(const t of ['x2','2e','-','abc','0.25 0.5','2xx','x/2','0.5 + -x']){n++;const g=parseLin(t);if(!g||!g.err)bad('parseLin should refuse '+t+' → '+JSON.stringify(g))}
 n++;if(parseLin('  ')!==null)bad('parseLin empty');
 for(const t of ['qk','kp','scale','sum','iceK','iceX','iceCan','kspFromS','sFromKsp','common','ppt','sel','kf','couple','dissolve','tblFill','tblMeth','tblX','tblNum','tblNumK','tblPct','tblPctOk']){n++;if(!(seen[t]>=50))bad('re-solved too few '+t+' questions: '+(seen[t]||0))}
 console.log('re-solved per type:',JSON.stringify(seen));console.log(`molar masses: ${fromBank} of ${Object.keys(MASS).length} elements from questionbank/data/elements.json`);console.log(fails?`${fails} problems`:`OK · ${n} checks (CHEM 1B: K, Q & ICE + Solubility & Ksp)`);process.exit(fails?1:0);

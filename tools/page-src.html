@@ -1400,7 +1400,7 @@ const pcF=p=>p>=10?Math.round(p)+'%':p<0.01?'less than 0.01%':nf(p,2)+'%';
 function tblRoot(sp,aS,d){const side=s=>{const g=[];sp.forEach((o,j)=>{if(o.s!==s)return;const k=aS[j]+'|'+d*o.s*o.c,f=g.find(z=>z.k===k);if(f)f.e+=o.c;else g.push({k,j,e:o.c})});
   return g.map(z=>tblTerm(aS[z.j],d*sp[z.j].s*sp[z.j].c,z.e/2)).join('')};const n=side(1),dn=side(-1);return dn?frac(n,dn):n}
 /* ---- typed boxes: a number, an x term, or both ("0.250 − 2x"). Returns {a, b} for a + b·x, {err} if unreadable, null if empty ---- */
-function parseLin(raw){const s=String(raw==null?'':raw).toLowerCase().replace(/[−–—]/g,'-').replace(/[\s×*·]/g,'').replace(/,/g,'');if(!s)return null;
+function parseLin(raw){const s=String(raw==null?'':raw).toLowerCase().replace(/[−–—]/g,'-').replace(/(\d),(\d)/g,'$1.$2').replace(/\s*(mol\/l|atm|m)\s*$/,'').replace(/[\s×*·()]/g,'').replace(/,/g,'');if(!s)return null;
  if(/[^0-9.x+\-e]/.test(s))return {err:1};const re=/([+-]?)((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)?(x?)/y;let i=0,a=0,b=0,n=0;
  while(i<s.length){re.lastIndex=i;const m=re.exec(s);if(!m||!(m[2]||m[3])||(n&&!m[1]))return {err:1};const v=(m[1]==='-'?-1:1)*(m[2]?parseFloat(m[2]):1);if(m[3])b+=v;else a+=v;i=re.lastIndex;n++}
  return {a,b}}
@@ -1441,9 +1441,10 @@ function tblCase(want){for(let t=0;t<900;t++){
   let mol=null,molS=null,V=null,VS=null;if(!atm&&I.some(v=>v>0)&&Math.random()<0.3){V=pick([2.00,0.500,5.00,0.250]);VS=V.toFixed(V<1?3:2);molS=I.map(v=>v?nf(v*V,3):null);mol=molS.map(s=>s?Number(NUM.parseValue(s)):0);I=mol.map(m=>m/V)}
   const Q0=tblQ(sp,I);if(isNaN(Q0))continue;
   let K;if(isFinite(Q0)&&Q0>0)K=Number((Q0*(Math.random()<0.5?rnd(3,30):1/rnd(3,30))).toPrecision(2));
-  else if(want==='small')K=r2(11,95,Q0===0?pick([-10,-9,-8,-7,-6,-5,-4]):pick([4,5,6,7,8,9,10]));else K=r2(11,95,pick(Q0===0?[-2,-1,0,1]:[-1,0,1,2]));
+  else if(want==='small')K=r2(11,95,Q0===0?pick([-10,-9,-8,-7,-6,-5,-4]):pick([4,5,6,7,8,9,10]));else K=r2(11,95,want==='direct'||sp.every((o,j)=>I[j]===0)?pick([-4,-3,-2,-1]):pick(Q0===0?[-2,-1,0,1]:[-1,0,1,2]));
   if(!(K>0))continue;const d=Q0<K?1:-1;if(isFinite(Q0)&&Q0>0&&Math.abs(Math.log(Q0/K))<Math.log(2.5))continue;
   const M=tblMethod(sp,I,d,K);if(!M.m||(want&&M.m!==want))continue;
+  if(M.m==='quad'){const [qa,qb,qc]=tblQuad(sp,I,d,K);if(Math.abs(qa)<0.01*Math.max(Math.abs(qb),Math.abs(qc)))continue}
   const x=tblExact(sp,I,d,K),E=tblE(sp,I,d,x);if(E.some(v=>!(v>0)))continue;
   if(M.m!=='small'&&(E.some(v=>v<0.005)||x<0.002))continue;
   return {id,r,sp,I,d,K,st,atm,x,E,M,Q0,mol,molS,V,VS}}return null}
@@ -1467,21 +1468,23 @@ function methodWhy(c,tx,m,right){const {sp,I,K,M}=c,ap=M.ap,pctS=ap?pcF(ap.pct):
  const nz=sp.findIndex((o,j)=>I[j]>0);
  if(m==='small')return right?`The shortcut gives x ≈ ${nf(ap.x,2)} ${tx.U}: ${bTxt}, under 5%, so dropping x is fine.`
   :M.allZero?'Nothing starts above 0, so there is no starting amount to drop x next to.':!ap?'Every species starts above 0: dropping x everywhere would leave no x at all, so the shortcut cannot work here.'
-  :`Try it: x ≈ ${nf(ap.x,2)} ${tx.U}, and ${bTxt}: over 5%, so x is too big to drop.`;
+  :ap.pct<5?`The shortcut would pass here (${bTxt}), but it is not needed: there is no x², so solve the straight line exactly.`:`Try it: x ≈ ${nf(ap.x,2)} ${tx.U}, and ${bTxt}: over 5%, so x is too big to drop.`;
  if(m==='quad')return right?`x is not small${ap?` (the shortcut fails the 5% check: ${pctS})`:''}, so keep x: multiply out to ax² + bx + c = 0 and use the quadratic formula.`
   :M.m==='small'?(M.deg>2?`This is not a quadratic: x shows up to the power ${M.deg}. Dropping x is what makes it solvable.`:`It works, but it is slow: x is so small that the shortcut passes the 5% check (${pctS}).`)
   :M.m==='square'?'It works, but both sides are perfect squares, so a square root is much faster.':M.m==='linear'?'There is no x² here, so no quadratic is needed.':'Every species starts at 0, so K is just a number × a power of x: take the root.';
  if(m==='square')return right?'Top and bottom are both perfect squares, so take the square root of both sides. That leaves a straight line in x.':'Top and bottom are not both perfect squares, so a square root does not get rid of x².';
  if(m==='linear')return right?'One species on each side, each with coefficient 1: K = E(product) ÷ E(reactant) is a straight line in x. Cross-multiply and solve.':'x² (or a higher power) shows up here, so it is not a straight line.';
  if(m==='direct')return right?`Every species starts at 0, so K = ${tblKExpr(sp,tx.aS,c.d)}. Solve for x directly (take the root).`:`${sp[nz].f} starts at ${tx.aS[nz]}, so not everything starts at 0.`;
- return M.m==='small'?(c.d<0?'K is huge, but you start on the product side, so very little goes back. Nothing reacts all the way.':'K is tiny, not huge: very little reacts.'):`K = ${nf(K,2)} is not huge, so the reaction does not go (almost) all the way.`}
+ return M.m==='small'?(c.d<0?'K is huge, but you start on the product side, so very little goes back. Nothing reacts all the way.':'K is tiny, not huge: very little reacts.'):`Not here: with K = ${nf(K,2)}, a real amount is left on both sides. Reacting all the way first only helps when K is huge (like 10⁸ or more).`}
 function methodChoices(c,tx,right){const pool=['small','quad','square','linear','direct','big'].filter(m=>m!==right&&!(right==='direct'&&m==='square'));
  const must=['small','quad'].filter(m=>m!==right),rest=shuf(pool.filter(m=>!must.includes(m)));const pickd=[right,...must,...rest].slice(0,4);
  return pickd.map(m=>[M_TXT[m],m===right,methodWhy(c,tx,m,m===right)])}
+/* fewest sig figs (3–6) for which the shown ax² + bx + c = 0 still gives x within 0.5% */
+function quadDigits(a,b,c,x){for(let k=3;k<6;k++){const [A,B,C]=[a,b,c].map(v=>Number(v.toPrecision(k))),D=B*B-4*A*C;if(D>=0&&[1,-1].some(g=>Math.abs((-B+g*Math.sqrt(D))/(2*A)-x)<=x*0.005))return k}return 6}
 /* step 3 worked solution */
 function tblSolveWhy(c,tx){const {sp,I,d,K,x,M}=c,kE=tblKExpr(sp,tx.aS,d),m=M.m;
  if(m==='small'){const ap=M.ap;return `Drop x next to the starting amounts: ${tblKApprox(sp,tx.aS,I,d)} = ${nf(K,2)} → x ≈ ${nf(ap.x,3)} ${tx.U}. 5% check: ${pcF(ap.pct)} (under 5%, so it stands).`}
- if(m==='quad'){const [a,b,q0]=tblQuad(sp,I,d,K),sg=v=>v<0?'−':'+';return `${kE} = ${nf(K,2)}<br>Multiply out: ${nf(a,3)}x² ${sg(b)} ${nf(Math.abs(b),3)}x ${sg(q0)} ${nf(Math.abs(q0),3)} = 0<br>Quadratic formula (keep the root that makes sense: no negative amounts): x = ${nf(x,3)} ${tx.U}`}
+ if(m==='quad'){const [a,b,q0]=tblQuad(sp,I,d,K),sg=v=>v<0?'−':'+',k=quadDigits(a,b,q0,x);return `${kE} = ${nf(K,2)}<br>Multiply out: ${nf(a,k)}x² ${sg(b)} ${nf(Math.abs(b),k)}x ${sg(q0)} ${nf(Math.abs(q0),k)} = 0<br>Quadratic formula (keep the root that makes sense: no negative amounts): x = ${nf(x,3)} ${tx.U}`}
  if(m==='square')return `${kE} = ${nf(K,2)}<br>Square root of both sides: ${tblRoot(sp,tx.aS,d)} = √${nf(K,2)} = ${nf(Math.sqrt(K),3)} → x = ${nf(x,3)} ${tx.U}`;
  if(m==='linear')return `${kE} = ${nf(K,2)}<br>Cross-multiply and solve the straight line: x = ${nf(x,3)} ${tx.U}`;
  const p=M.ap?M.ap.p:2,rt=p===2?'square root':p===3?'cube root':p+'th root';return `${kE} = ${nf(K,2)}<br>Take the ${rt} of both sides: x = ${nf(x,3)} ${tx.U}`}
@@ -1492,14 +1495,17 @@ function tblSetupQ(want,solo){const c=tblCase(want)||tblCase(null);const tx=tblT
  const q1={type:'icefill',item:'tbl.fill.'+c.st,topic:'ice',video:'calc',sp,cols,unit:tx.U,cells,mol:c.mol,molS:c.molS,VS:c.VS,dirWhy:tx.dirWhy,
   prompt:`${tx.KL} = <b>${nf(K,2)}</b>. ${tx.start}. <b>Fill in the ICE table</b> (use x for the change).`,html:rx,hint,
   why:`${tx.dirWhy}${tx.solidNote}${full}`,thenWhy:'',thenMsg:'✅ Table right! ',chk:{t:'tblFill',r:c.r,I,K,atm}};
- const ask=(()=>{const z=sp.map((o,j)=>j).filter(j=>I[j]===0),pool=M.m==='small'&&z.length?z:sp.map((o,j)=>j);return pick(pool)})(),o=sp[ask],val=E[ask];
+ const xr=Number(x.toPrecision(3)),reprod=j=>Math.abs(I[j]+d*sp[j].s*sp[j].c*xr-E[j])<=E[j]*0.006;
+ const ask=(()=>{const z=sp.map((o,j)=>j).filter(j=>I[j]===0),pool=(M.m==='small'&&z.length?z:sp.map((o,j)=>j)).filter(j=>M.m==='small'||reprod(j));return pool.length?pick(pool):-1})();
+ if(ask<0)return tblSetupQ(want,solo);
+ const o=sp[ask],shortV=M.m==='small'&&I[ask]===0?o.c*M.ap.x:null,val=shortV!=null?shortV:E[ask];
  const eA=eTxt(tx.aS[ask],d*o.s*o.c),label=atm?`P(${o.f})`:`[${o.f}]`;
  const sl=[];if(eA!=='x')sl.push([x,`That is x. The E row says ${label} = ${eA}.`]);
  if(M.m==='quad'&&M.ap){const av=I[ask]>0?I[ask]+d*o.s*o.c*M.ap.x:o.c*M.ap.x;sl.push([av,`That is the small-x shortcut, but it fails the 5% check (${pcF(M.ap.pct)}). Keep x and solve the quadratic.`])}
  const q3={type:'num',item:'tbl.solve.'+M.m,topic:M.m==='small'?'smallx':'ice',video:'calc',answer:val,sf:2,unit:tx.U,stepLabel:'<b>Step 3 of 3:</b> ',
   prompt:`Solve for x and find <b>${label}</b> at equilibrium.`,html:rx+full,stepHtml:'',
   hint:`${tx.KL} = ${kE} = ${nf(K,2)}. ${{small:'Drop x next to the starting amounts, solve, then do the 5% check.',quad:'Multiply out to ax² + bx + c = 0 and use the quadratic formula.',square:'Take the square root of both sides first.',linear:'Cross-multiply; it is a straight line in x.',direct:'Solve for x directly (take the root).'}[M.m]} Then ${label} = ${eA}. Round to 2 sig figs.`,
-  why:`${tblSolveWhy(c,tx)}<br>${label} = ${eA} = <b>${nf(val,2)} ${tx.U}</b>`,slips:sl,alts:M.m==='small'?[I[ask]>0?I[ask]:o.c*M.ap.x]:[],
+  why:`<br>${tblSolveWhy(c,tx)}<br>${label} = ${eA} = <b>${nf(val,2)} ${tx.U}</b>${shortV!=null&&nf(E[ask],2)!==nf(val,2)?` (the exact answer, keeping x, is ${nf(E[ask],2)} ${tx.U}: also accepted)`:''}`,slips:sl,alts:shortV!=null?[E[ask]]:M.m==='small'?[I[ask]]:[],
   chk:{t:'tblX',r:c.r,I,K,d,ask,m:M.m}};
  const q2=mc({video:'calc',prompt:`Here is ${tx.KL} from your table. What is the <b>best</b> way to solve for x?`,html:rx+full+`<div class="kexp">${tx.KL} = ${kE} = ${nf(K,2)}</div>`,
   hint:'Look at the starting amounts and the size of K. Tiny K with something to drop next to: drop x (then check 5%). Perfect squares: square root. One species on each side: straight line. Otherwise: quadratic.',
@@ -1554,7 +1560,7 @@ function tblKspQ(solo){for(let t=0;t<400;t++){const S=pick(SALTS),pure=Math.rand
   const sl=[];if(!pure){const s0=sOfKsp(S);sl.push([s0,`That is the solubility in <b>pure water</b>. The common ion pushes the equilibrium left, so less dissolves.`])}
   const q3={type:'num',item:'tbl.ksp.s',topic:pure?'ksp':'common',video:'kspEx',answer:x,sf:2,unit:'M',stepLabel:'<b>Step 3 of 3:</b> ',prompt:`Solve for x: the <b>molar solubility</b> of ${S.f}${pure?'':` in ${nf(C,2)} M ${src}`}.`,html:rx+full,stepHtml:'',
    hint:`K<sub>sp</sub> = ${kE} = ${nf(K,2)}. ${pure?'Multiply out the numbers and take the root.':`Drop x next to ${nf(C,2)}, solve, then check 5%.`} Round to 2 sig figs.`,
-   why:pure?`K<sub>sp</sub> = ${kE} = ${sFac(S)>1?sFac(S):''}x<sup>${S.m+S.n}</sup> = ${nf(K,2)} → x = <b>${nf(x,2)} M</b>`:`Drop x next to ${nf(C,2)}: ${tblKApprox(sp,aS,I,d)} = ${nf(K,2)} → x ≈ <b>${nf(ap.x,2)} M</b>. 5% check: ${pcF(ap.pct)} (under 5%, so it stands).`,
+   why:'<br>'+(pure?`K<sub>sp</sub> = ${kE} = ${sFac(S)>1?sFac(S):''}x<sup>${S.m+S.n}</sup> = ${nf(K,2)} → x = <b>${nf(x,2)} M</b>`:`Drop x next to ${nf(C,2)}: ${tblKApprox(sp,aS,I,d)} = ${nf(K,2)} → x ≈ <b>${nf(ap.x,2)} M</b>. 5% check: ${pcF(ap.pct)} (under 5%, so it stands).`),
    slips:sl,alts:pure?[]:[ap.x],chk:{t:'tblX',r,I,K,d,ask:-1,m:M.m}};
   if(solo)return q1;q2.then=q3;q1.then=q2;q1.prompt='<b>Step 1 of 3:</b> '+q1.prompt;return q1}}
 /* G4: a huge K (complex ion): react all the way first, then a tiny amount comes back (Tro 16 Fe-oxalate type; OpenStax 15.2) */
@@ -1568,7 +1574,7 @@ function tblBigQ(){const n=complexQ(),c=n.chk,X=CPLX.find(z=>z.kf===c.kf),Lf=c.L
  n.stepLabel='<b>Step 2 of 2:</b> ';return Object.assign(q,{item:'tbl.method.big',topic:'complex',then:n,thenMsg:'✅ Right method! ',thenNext:'Now find the free metal ion ↓'})}
 /* G5: the 5% check itself → keep or redo */
 function tblPctQ(){for(let t=0;t<120;t++){const want=Math.random()<0.55?'small':'quad',c=tblCase(want);if(!c||!c.M.ap)continue;const tx=tblTexts(c),{sp,K}=c,ap=c.M.ap,bj=ap.base,o=sp[bj];
-  const xs=Number(ap.x.toPrecision(2)),pct=o.c*xs/c.I[bj]*100,ok=pct<5,cx=fx(o.c),lbl=tx.hd(o.f);if(pct>3&&pct<8||pct<0.2||pct>60)continue;
+  const xs=Number(ap.x.toPrecision(2)),pct=o.c*xs/c.I[bj]*100,ok=pct<5,cx=fx(o.c),lbl=tx.hd(o.f);if(pct>3&&pct<8||pct<0.2||pct>60)continue;{const pr=Number(pct.toPrecision(2));if(pr>=10&&pr%10===0)continue}
   const n=mc({video:'calc',keepOrder:true,prompt:`So is the small-x shortcut OK here?`,hint:'The rule: the change must be under 5% of the starting amount.',
    choices:[['Yes: under 5%, so the shortcut answer stands',ok,ok?`${nf(pct,2)}% is under 5%: dropping x changed the answer by less than the data can show.`:`${nf(pct,2)}% is more than 5%.`],
     ['No: over 5%, so solve again without dropping x',!ok,!ok?`${nf(pct,2)}% is over 5%: x is too big to drop. Keep x (quadratic${c.M.deg>2?' or another method':''}).`:`${nf(pct,2)}% is under 5%, so the shortcut is fine.`],
@@ -1832,7 +1838,7 @@ function iceFillHTML(q){const rowN={I:'Initial',C:'Change',E:'Equilibrium'},hd=c
  return h+`</table></div><div class="icebar" role="group" aria-label="Type into the box you tapped"><span class="tip">Tap a box, then</span>${q.numeric?'':'<button type="button" class="chip ins2" data-ins2="x" aria-label="x">x</button>'}<button type="button" class="chip ins2" data-ins2="−" aria-label="minus">−</button>${q.numeric?'':'<button type="button" class="chip ins2" data-ins2="+" aria-label="plus">+</button>'}</div><p class="tip">${q.numeric?'Type numbers, like 0.250 or −0.120.':'Type numbers and x terms, like 0.250, −2x or 0.250 − 2x.'}</p>`}
 function wireFill(){const ins=[...$('qArea').querySelectorAll('.icein')];state.iceLast=null;
  ins.forEach((n,i)=>{n.addEventListener('focus',()=>{state.iceLast=n});n.addEventListener('input',()=>n.parentElement.classList.remove('bad','ok'));
-  n.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();e.stopPropagation();if(state.done)return;const nx=ins.slice(i+1).find(z=>!z.value.trim())||ins.find(z=>!z.value.trim());if(nx)nx.focus();else checkShow()})});
+  n.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();e.stopPropagation();if(state.done||n.readOnly)return;const nx=ins.slice(i+1).find(z=>!z.value.trim())||ins.find(z=>!z.value.trim());if(nx)nx.focus();else checkShow()})});
  $('qArea').querySelectorAll('[data-ins2]').forEach(b=>{const keep=e=>e.preventDefault();b.addEventListener('pointerdown',keep);b.addEventListener('mousedown',keep);
   b.onclick=()=>{const n=state.iceLast&&document.contains(state.iceLast)?state.iceLast:ins.find(z=>!z.value.trim())||ins[0];if(!n||n.readOnly)return;
    const t=b.dataset.ins2.trim(),v=n.value.replace(/\s+$/,'');n.value=t==='x'?v+'x':v?v+' '+t+' ':t;
@@ -1853,7 +1859,7 @@ function finish(revealed,quizWrong){state.done=true;J.tried=J.tried||{};if(!J.tr
  if(state.mode==='quiz'&&state.quiz&&state.q.qi===state.quiz.i&&state.quiz.res.length===state.quiz.i)state.quiz.res.push({topic:q.topic,ok:!revealed&&!quizWrong});
  if(state.mode==='quiz'){const last=state.quiz.i+1>=state.quiz.plan.length;$('newBtn').textContent=last?'See my results →':'Next question →'}
  let buildWhy='';
- if(q.type==='icefill'){const ins=$('qArea').querySelectorAll('.icein');ins.forEach(n=>n.readOnly=true);$('qArea').querySelectorAll('.icebar,.icebar+.tip').forEach(b=>b.hidden=true);
+ if(q.type==='icefill'){const ins=$('qArea').querySelectorAll('.icein');ins.forEach(n=>n.readOnly=true);$('qArea').querySelectorAll('.icebar,.icebar+.tip').forEach(b=>b.style.display='none');
   if(quizWrong){const {errs}=iceFillErrors(q,fillVals());markFill(errs);buildWhy=errs.length?`<br><b>What to fix:</b><ul class="why">${errs.slice(0,4).map(([,m])=>`<li>${m}</li>`).join('')}</ul>`:''}
   else if(revealed)ins.forEach(n=>{n.value=q.cells[+n.dataset.k].t.replace(/<[^>]+>/g,'');n.parentElement.classList.remove('bad');n.parentElement.classList.add('ok')})}
  if(q.type==='build'){$('kb')?.classList.add('locked');
