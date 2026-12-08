@@ -1,8 +1,8 @@
 {
   "title": "Equilibrium Park! — ItsDrDan",
   "author": "Dr. Dan (ItsDrDan)",
-  "course": "CHEM 3A",
-  "description": "Chemical equilibrium and Le Châtelier's principle for CHEM 3A, built on Dr. Dan's Lectures 28–29 (start of Chapter 13). Six modes (particles bounce like billiard balls and react only at real collisions; a 💥 readout compares collisions with reactions): Ride Line (equilibrium as a theme-park line: guests in line are reactants, riders are products, boarding and coming back are the forward and reverse rates; tour bus, fireworks, extra crew and longer ride show adding, removing, a catalyst and a change in K), Particle Lab (live particle views of N₂O₄ ⇌ 2 NO₂, H₂ + I₂ ⇌ 2 HI, Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ Hb + O₂ ⇌ HbO₂ and the blood buffer CO₂ + H₂O ⇌ H⁺ + HCO₃⁻ (hyperventilation, COPD, lactic acid, bicarbonate IV, pH-indicator tube) with add/remove buttons, temperature and volume sliders, catalyst, start from reactants or products, a rate balance beam, a 'what you'd see' color tube and a concentration-vs-time graph), Shift It! (Le Châtelier predictions on 17 reactions plus 12 real-world scenarios such as CO poisoning, tooth enamel, the Bohr effect, gout, the Haber process, cave stalactites and ocean acidification: direction, amounts, and K, with the lab animating the change after answering) and Big Ideas & K (dynamic equilibrium, writing K expressions, heterogeneous equilibria, size of K, reverse K, reading graphs). Lab questions require a step in the lab before checking. Every question explains the right answer and each wrong choice; hints link to matched ItsDrDan videos. Accessibility: WCAG 2.2 AA (axe 0 violations), speed/pause control for the labs (reduced-motion starts in slow motion), screen-reader status updates, dashed reverse rings, keyboard play. v4 adds Calculate K (Kc from equilibrium concentrations, a missing concentration, reverse K; typed answers with sig-fig checks, mistake-specific feedback and ×10ⁿ/− buttons for the iPhone keypad) and a 10-question Skill Check with a per-topic study plan. v5 adds acid–base equilibrium (Ka, strong vs. weak, which side is favored), a build-the-K-expression interactive (Top / Bottom / Leave out + exponents, also as step 1 of two-step Calculate K problems), a pink ⇌ blue cobalt chloride lab, a Haber process factory (yield vs. rate vs. cost), and corrected particle physics (every reaction happens at a real collision, constant temperature, particles conserved).",
+  "course": "CHEM 3A, CHEM 1B",
+  "description": "Chemical equilibrium and Le Châtelier's principle for CHEM 3A, built on Dr. Dan's Lectures 28–29 (start of Chapter 13). Six modes (particles bounce like billiard balls and react only at real collisions; a 💥 readout compares collisions with reactions): Ride Line (equilibrium as a theme-park line: guests in line are reactants, riders are products, boarding and coming back are the forward and reverse rates; tour bus, fireworks, extra crew and longer ride show adding, removing, a catalyst and a change in K), Particle Lab (live particle views of N₂O₄ ⇌ 2 NO₂, H₂ + I₂ ⇌ 2 HI, Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺ Hb + O₂ ⇌ HbO₂ and the blood buffer CO₂ + H₂O ⇌ H⁺ + HCO₃⁻ (hyperventilation, COPD, lactic acid, bicarbonate IV, pH-indicator tube) with add/remove buttons, temperature and volume sliders, catalyst, start from reactants or products, a rate balance beam, a 'what you'd see' color tube and a concentration-vs-time graph), Shift It! (Le Châtelier predictions on 17 reactions plus 12 real-world scenarios such as CO poisoning, tooth enamel, the Bohr effect, gout, the Haber process, cave stalactites and ocean acidification: direction, amounts, and K, with the lab animating the change after answering) and Big Ideas & K (dynamic equilibrium, writing K expressions, heterogeneous equilibria, size of K, reverse K, reading graphs). Lab questions require a step in the lab before checking. Every question explains the right answer and each wrong choice; hints link to matched ItsDrDan videos. Accessibility: WCAG 2.2 AA (axe 0 violations), speed/pause control for the labs (reduced-motion starts in slow motion), screen-reader status updates, dashed reverse rings, keyboard play. v4 adds Calculate K (Kc from equilibrium concentrations, a missing concentration, reverse K; typed answers with sig-fig checks, mistake-specific feedback and ×10ⁿ/− buttons for the iPhone keypad) and a 10-question Skill Check with a per-topic study plan. v5 adds acid–base equilibrium (Ka, strong vs. weak, which side is favored), a build-the-K-expression interactive (Top / Bottom / Leave out + exponents, also as step 1 of two-step Calculate K problems), a pink ⇌ blue cobalt chloride lab, a Haber process factory (yield vs. rate vs. cost), and corrected particle physics (every reaction happens at a real collision, constant temperature, particles conserved). v6 adds a CHEM 1B course choice (?course=1B; OpenStax Ch 13 and Ch 15) with two new modes: K, Q & ICE (Q vs K direction, Kp = Kc(RT)^Δn, scaling and adding K, ICE tables with a set-up-the-Change-row step, and when the small-x shortcut works vs. when to use the quadratic) and Solubility & Ksp (Ksp expressions, Ksp from molar solubility and back, the common-ion effect, Q vs Ksp for precipitation, selective precipitation, Kf and complex ions, coupled equilibria). The 1B Skill Check draws from the 1B topics; every number is re-solved by tools/check-1b.js.",
   "tags": [
     "chemistry",
     "CHEM 3A",
@@ -29,9 +29,21 @@
     "Ka",
     "cobalt chloride",
     "Haber process",
-    "collision theory"
+    "collision theory",
+    "CHEM 1B",
+    "reaction quotient Q",
+    "Kp",
+    "ICE table",
+    "small-x approximation",
+    "Ksp",
+    "molar solubility",
+    "common-ion effect",
+    "precipitation",
+    "complex ions",
+    "Kf",
+    "coupled equilibria"
   ],
-  "version": "5.4",
+  "version": "6.0",
   "status": "working",
   "provides": [
     {
@@ -47,6 +59,21 @@
     {
       "what": "K-expression tile builder",
       "where": "index.html"
+    },
+    {
+      "what": "Ksp / common-ion / precipitation / Kf question generators with 17 checked salts and 5 complex ions",
+      "where": "tools/page-src.html (search \"SALTS\" and \"CPLX\")",
+      "use": "Copy SALT()/SALTS and CPLX tables plus kspFromSQ, sFromKspQ, commonIonQ, pptQ, complexQ"
+    },
+    {
+      "what": "ICE table renderer and ICE / small-x question generators",
+      "where": "tools/page-src.html (search \"iceHTML\" and \"iceX\")",
+      "use": "iceHTML(cols, rows) draws an I/C/E table; iceX picks shortcut vs. quadratic cases"
+    },
+    {
+      "what": "Independent re-solver for Ksp, ICE, Kp and Kf answers",
+      "where": "tools/check-1b.js",
+      "use": "node tools/check-1b.js [N]; bisection solvers + charge balance + molar masses from questionbank/data/elements.json"
     }
   ]
 }

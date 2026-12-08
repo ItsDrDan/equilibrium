@@ -153,6 +153,10 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 @media(max-width:700px){.app{padding:8px}.card{padding:12px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:64px;flex-basis:64px}.options{grid-template-columns:1fr}.stats{width:100%}.stat{flex:1}
  .btnrow{grid-template-columns:1fr 1fr}.btnrow .check{grid-column:1/-1}.toprow h2{font-size:23px}.prompt{font-size:17.5px}.lab{padding:7px}.lab .eqrow{font-size:16.5px}
  .readout{grid-template-columns:1fr}.chip{font-size:14px;padding:6px 9px}.rxn{font-size:18px}.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.mode small{display:none}.mode{grid-template-columns:42px minmax(0,1fr);min-height:54px;min-width:0;padding:8px}.mode b{overflow-wrap:anywhere}.mode .ic{width:40px;height:40px;font-size:18px}.mode b{font-size:15px}}
+.coursesw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.coursesw .cl{font-weight:900;font-size:15px}.coursesw .chip{min-width:104px}
+.icewrap{overflow-x:auto;margin-top:8px}.icet{border-collapse:collapse;margin:0 auto;font-size:16px;font-weight:700;background:#fff}.icet caption{font-size:12.5px;color:var(--muted);font-weight:800;padding-bottom:3px}
+.icet th,.icet td{border:1px solid #cfe0ec;padding:5px 9px;text-align:center;white-space:nowrap}.icet th[scope=col]{background:#eef6fb}.icet th.rl{background:#fff6e2;font-weight:900;width:34px}.icet abbr{text-decoration:none}.icet td.q{color:#9a6b00;background:#fffbea}
+@media(max-width:700px){.icet{font-size:14.5px}.icet th,.icet td{padding:4px 6px}}
 @media(prefers-reduced-motion:reduce){.pulse{animation:none!important}*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
@@ -166,7 +170,7 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 <div class="toast" id="toast" role="status"></div>
 <div class="app">
 <header class="hero"><div>
- <span class="badge">⚖️ Equilibrium • ItsDrDan • CHEM 3A</span>
+ <span class="badge" id="courseBadge">⚖️ Equilibrium • ItsDrDan • CHEM 3A</span>
  <h1><span class="a">Equilibrium</span> <span class="b">Park!</span></h1>
  <p class="subtitle">Watch reactions run both ways, push them with a stress, and see Le Châtelier's principle happen.</p>
 </div>
@@ -176,7 +180,9 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 <div class="howto-row"><details class="howto"><summary>📘 How to use this game</summary><ul>
  <li><b>Start with 🎢 Ride Line</b> to see equilibrium as a theme-park line, then try the 🔬 Particle Lab.</li>
  <li>Gold boxes say <b>👉 what to do in the lab</b>. Do it, watch, then answer.</li><li>In the labs, particles bounce like billiard balls. A colored ring means that hit was a reaction; most hits just bounce.</li>
+ <li><b>CHEM 1B?</b> Tap <b>CHEM 1B</b> under “Your course” for 🧊 <b>K, Q &amp; ICE</b> (Ch 13) and 🧂 <b>Solubility &amp; Ksp</b> (Ch 15).</li>
  <li><b>🧮 Calculate K</b> takes typed numbers (6.02E23 works). <b>🎯 Skill Check</b> gives you a study plan.</li><li><b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point.</li></ul></details><div id="tourSlot"></div></div>
+<div class="coursesw" id="courseSw" role="group" aria-label="Your course"><span class="cl">Your course:</span><button type="button" class="chip" data-course="3A">CHEM 3A</button><button type="button" class="chip" data-course="1B">CHEM 1B</button></div>
 <div id="startHere"></div>
 <nav class="modes" id="modes" aria-label="Choose a mode"></nav>
 <div class="main">
@@ -395,12 +401,17 @@ function rideAdd(st,n,label){if(n>0){for(let i=0;i<n;i++){const g={id:st.guests.
 <script>
 /* ============================== SETTINGS ============================== */
 const GAME_KEY='itsdrdan-equilibrium';
+/* Course: CHEM 3A (default) or CHEM 1B (?course=1B, or the course switch). 1B adds K, Q & ICE (OpenStax Ch 13) and Solubility & Ksp (Ch 15). */
+var COURSE='3A';
+const COURSES={'3A':'CHEM 3A','1B':'CHEM 1B'};
 const MODES=[
- {id:'ride',title:'Ride Line',short:'Equilibrium as a theme-park line',icon:'🎢',mb:'#fff0e3',ma:'#e8955a'},
+ {id:'ride',title:'Ride Line',short:'Equilibrium as a theme-park line',icon:'🎢',mb:'#fff0e3',ma:'#e8955a',c:['3A']},
  {id:'lab',title:'Particle Lab',short:'Stress real reactions and watch',icon:'🔬',mb:'#e6f2ff',ma:'#5d9fd2'},
  {id:'shift',title:'Shift It!',short:'Le Châtelier predictions',icon:'↔️',mb:'#e7f6e9',ma:'#6fae7e'},
  {id:'ideas',title:'Big Ideas & K',short:'Dynamic equilibrium, K, acids & Ka',icon:'🧠',mb:'#f1eafb',ma:'#9a7fcf'},
  {id:'calc',title:'Calculate K',short:'Find K or a missing concentration',icon:'🧮',mb:'#fff6e2',ma:'#c99a2e',noArt:true},
+ {id:'ice',title:'K, Q & ICE',short:'Q vs K, Kp, ICE tables, small x',icon:'🧊',mb:'#e6f6fa',ma:'#3a92ab',noArt:true,c:['1B']},
+ {id:'ksp',title:'Solubility & Ksp',short:'Ksp, common ion, precipitates, Kf',icon:'🧂',mb:'#f6f1e4',ma:'#9c7f4c',noArt:true,c:['1B']},
  {id:'quiz',title:'Skill Check',short:'10 questions, then your study plan',icon:'🎯',mb:'#fdeef2',ma:'#d0708a',noArt:true}];
 const VIDEO_FOR={
  basics:['qatdA_ALnx8',0,'What is equilibrium?'],rates:['qatdA_ALnx8',683,'Rates must be equal at equilibrium'],
@@ -410,7 +421,9 @@ const VIDEO_FOR={
  calc:['ZojNOgXleJA',1238,'Practice: finding a concentration from K'],kcalc:['JbkiO-RLx6A',0,'Practice problems for equilibrium (Keq)'],
  lec:['JMRz9TRVUQg',0,"Le Châtelier's principle: stress!"],lecAdd:['JMRz9TRVUQg',304,'Adding concentration = move away'],lecRem:['JMRz9TRVUQg',427,'Taking concentration = move toward'],
  lecT:['JMRz9TRVUQg',719,'Temperature: exothermic and endothermic'],lecP:['JMRz9TRVUQg',992,'Pressure change'],lecV:['JMRz9TRVUQg',1409,'Volume changes'],lecCat:['JMRz9TRVUQg',1495,'Catalysts and enzymes'],
- lecReal:['JMRz9TRVUQg',82,'Real-world examples'],practice:['ZojNOgXleJA',986,"Practice: predicting Le Châtelier shifts"]};
+ lecReal:['JMRz9TRVUQg',82,'Real-world examples'],practice:['ZojNOgXleJA',986,"Practice: predicting Le Châtelier shifts"],
+ ksp:['JbkiO-RLx6A',392,'Practice: solubility products (Ksp)'],kspEx:['JbkiO-RLx6A',652,'A CHEM 1B Ksp example'],solMed:['drIkMSVAE0A',1045,'Solubility: a medical example']};
+const modesNow=()=>MODES.filter(m=>!m.c||m.c.includes(COURSE));
 const FALLBACK_VIDEO='qatdA_ALnx8';
 const REFERENCE=[
  ['Equilibrium','Forward rate <b>=</b> reverse rate. Amounts stay <b>constant</b>, not equal. Both reactions keep going (dynamic).'],
@@ -420,6 +433,15 @@ const REFERENCE=[
  ['Acids and K<sub>a</sub>',`HA + H₂O ⇌ H₃O⁺ + A⁻ &nbsp; K<sub>a</sub> = ${'<span class="frac"><span>[H₃O⁺][A⁻]</span><span>[HA]</span></span>'}<br>Water (l) is left out. K<sub>a</sub> &gt; 1: strong acid; K<sub>a</sub> &lt; 1: weak acid. Acid–base equilibrium favors the side with the <b>weaker acid</b> (smaller K<sub>a</sub>).<br>Strong acids: HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄.`],
  ['🔗 Equilibrium in real life','🩸 Blood buffer: CO₂ + H₂O ⇌ H⁺ + HCO₃⁻ (lungs remove CO₂, kidneys adjust HCO₃⁻) · ⛰️ Hb + O₂ ⇌ HbO₂ (altitude, oxygen therapy) · 🦷 Enamel dissolves when acid removes OH⁻ · 🏭 Haber process: remove NH₃, high pressure · 🥤 Soda fizzes when CO₂ pressure drops'],
  ['🎢 Ride-line model','Line (queue) = reactants · Ride = products · Boarding = forward rate · Back in line = reverse rate · Extra crew = catalyst']];
+/* extra cards for CHEM 1B (OpenStax Chemistry 2e Ch 13 and 15) */
+const REFERENCE_1B=[
+ ['Q vs K','Q uses the K expression with the concentrations <b>right now</b>. Q &lt; K: shifts toward products. Q &gt; K: toward reactants. Q = K: at equilibrium.'],
+ ['K<sub>p</sub> and K<sub>c</sub>','K<sub>p</sub> = K<sub>c</sub>(RT)<sup>Δn</sup> &nbsp; R = 0.08206 L·atm/(mol·K), T in K, Δn = moles of gas (products − reactants).'],
+ ['Combining K','Reverse: 1/K · Multiply coefficients by n: K<sup>n</sup> · Add reactions: K<sub>1</sub> × K<sub>2</sub>'],
+ ['ICE tables','<b>I</b>nitial, <b>C</b>hange (coefficient × x), <b>E</b>quilibrium = I + C. Tiny K: drop x next to the starting concentration, then check x is under 5% of it. Otherwise use the quadratic formula. Perfect squares: take the square root.'],
+ ['K<sub>sp</sub> and solubility','M<sub>m</sub>X<sub>n</sub>(s) ⇌ m M + n X &nbsp; K<sub>sp</sub> = [M]<sup>m</sup>[X]<sup>n</sup> = (ms)<sup>m</sup>(ns)<sup>n</sup>. s = molar solubility (mol/L). A common ion lowers s.'],
+ ['Will it precipitate?','After mixing, [ion] = c × V ÷ total V, then Q = [M]<sup>m</sup>[X]<sup>n</sup>. Q &gt; K<sub>sp</sub>: a precipitate forms. Q &lt; K<sub>sp</sub>: no precipitate.'],
+ ['Complex ions','M + n L ⇌ ML<sub>n</sub> (K<sub>f</sub>, large). Dissolving a salt in a ligand: K = K<sub>sp</sub> × K<sub>f</sub>. Metal ion = Lewis acid, ligand = Lewis base.']];
 /* ============================== HELPERS ============================== */
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1176,15 +1198,342 @@ function acidQ(){const r=Math.random();
  if(r<0.3)return acidDirQ();if(r<0.55)return acidStrengthQ();if(r<0.68)return acidCompareQ();
  if(r<0.85){const aid=pick(['acetic','hf','formic','ammonia']),rx=RX.find(x=>x.id===aid);return buildQ(rx,{topic:'acid'})}
  const it=pickNew('acidIdeas',ACID_IDEAS);return mc({topic:'acid',video:'acid',prompt:it.p,hint:it.h,choices:it.c,bank:'acididea'})}
+/* ============================== CHEM 1B: OpenStax Chemistry 2e Ch 13 (Q, Kp, combining K, ICE) + Ch 15 (Ksp, common ion, precipitation, Kf) ============================== */
+/* Every numeric answer below is re-solved from the question's own numbers by tools/check-1b.js (its own solvers; molar masses from questionbank elements). */
+const R_ATM=0.08206;
+const rxOf=id=>RX.find(x=>x.id===id);
+const gasDn=r=>gasMoles(r.R)-gasMoles(r.L);
+const r2=(lo,hi,e)=>Number((rnd(lo,hi)/10*10**e).toPrecision(2));            /* a 2-sig-fig value, lo/10–hi/10 × 10^e */
+const negS=n=>n<0?'−'+(-n):String(n);
+const valTerms=(side,c,sfs)=>side.filter(inK).map(e=>`(${nf(c[e[1]],sfs[e[1]])})${e[0]>1?`<sup>${e[0]}</sup>`:''}`).join('');
+/* ---------- Q vs K ---------- */
+const QK_IDS=['haber','so3','no2','hi','pcl5','co','no','meth','fescn','nh4hs','caco3','cs2'];
+const QK_TXT={R:'Q < K: shifts toward products',L:'Q > K: shifts toward reactants','0':'Q = K: no shift (already at equilibrium)'};
+function qkQ(){for(let t=0;t<80;t++){const r=rxOf(pick(QK_IDS)),all=[...r.L,...r.R].filter(inK),c={},sfs={};all.forEach(e=>{const g=rconc();c[e[1]]=g.v;sfs[e[1]]=g.sf});
+  const Q=kOf(r,c);if(!(Q>1e-5&&Q<1e5))continue;
+  const roll=Math.random(),ans=roll<0.42?'R':roll<0.84?'L':'0',K=Number((ans==='0'?Q:ans==='R'?Q*rnd(5,40):Q/rnd(5,40)).toPrecision(2));
+  const rel=ans==='R'?'&lt;':ans==='L'?'&gt;':'≈',qTxt=`Q = ${frac(valTerms(r.R,c,sfs),valTerms(r.L,c,sfs))} = ${nf(Q,3)}`;
+  const right={R:'Q is smaller than K: there are not enough products yet, so the forward reaction runs until Q rises to K.',L:'Q is larger than K: there are too many products, so the reverse reaction runs until Q falls to K.','0':'Q equals K (to the sig figs given): the forward and reverse rates are already equal, so there is no net change.'};
+  const wrong=d=>`Compare the numbers: Q = ${nf(Q,3)} ${rel} K = ${nf(K,2)}. ${d==='R'?'Q &lt; K would mean too few products.':d==='L'?'Q &gt; K would mean too many products.':'Q = K only when the mixture is already at equilibrium.'}`;
+  const q=mc({video:'kcalc',keepOrder:true,prompt:`K<sub>c</sub> = <b>${nf(K,2)}</b>. At one moment the mixture has the concentrations below. Which way does the reaction go?`,
+   html:rxHTML(r,false,false)+`<div class="givens">${all.map(e=>`<span>[${e[1]}] = ${nf(c[e[1]],sfs[e[1]])} M</span>`).join('')}</div>`,
+   hint:`Calculate Q exactly like K (products over reactants, coefficients as exponents${all.length<r.L.length+r.R.length?', solids and liquids left out':''}) but with these concentrations. Then compare Q with K.`,
+   why:`${qTxt} ${rel} K = ${nf(K,2)}. ${right[ans]}`,
+   choices:['R','L','0'].map(d=>[QK_TXT[d],d===ans,d===ans?right[d]:wrong(d)]),bank:'qk',slug:'qk '+r.id});
+  return Object.assign(q,{item:'qk.dir',topic:'qk',chk:{t:'qk',rid:r.id,c,K,ans}})}}
+/* ---------- Kp and Kc ---------- */
+const KP_IDS=['haber','so3','no2','pcl5','caco3','nh4hs','co','meth','hi','no','cs2'];
+function kpQ(){for(let t=0;t<40;t++){const r=rxOf(pick(KP_IDS)),dn=gasDn(r),T=pick([298,350,400,500,600,700,800,1000]),toKp=Math.random()<0.6,K=r2(11,95,pick([-5,-4,-3,-2,-1,0,1,2])),f=(R_ATM*T)**dn,ans=toKp?K*f:K/f;
+  if(!(ans>1e-12&&ans<1e12))continue;
+  const het=[...r.L,...r.R].some(e=>e[2]==='s'||e[2]==='l'),from=toKp?'K<sub>c</sub>':'K<sub>p</sub>',to=toKp?'K<sub>p</sub>':'K<sub>c</sub>';
+  const allN=r.R.reduce((s,e)=>s+e[0],0)-r.L.reduce((s,e)=>s+e[0],0);
+  const sl=[[toKp?K/f:K*f,`Check the direction: K<sub>p</sub> = K<sub>c</sub>(RT)<sup>Δn</sup>${toKp?'':', so K<sub>c</sub> = K<sub>p</sub> ÷ (RT)<sup>Δn</sup>'}.`],
+   [toKp?K*(8.314*T)**dn:K/(8.314*T)**dn,'Use R = 0.08206 L·atm/(mol·K). K<sub>p</sub> uses pressures in atm, so 8.314 does not fit here.']];
+  if(het&&allN!==dn)sl.push([toKp?K*(R_ATM*T)**allN:K/(R_ATM*T)**allN,'Count only <b>gas</b> moles for Δn. Solids and liquids are left out.']);
+  const rt=`(0.08206 × ${T})<sup>${negS(dn)}</sup>`;
+  return {type:'num',item:'kp.'+(toKp?'toKp':'toKc'),topic:'kp',video:'kexpr',answer:ans,sf:2,unit:'',
+   prompt:`${from} = <b>${nf(K,2)}</b> at ${T} K. Find ${to}.`,html:rxHTML(r,false,false),
+   hint:`K<sub>p</sub> = K<sub>c</sub>(RT)<sup>Δn</sup>, with R = 0.08206 L·atm/(mol·K) and T in kelvin. Δn = moles of <b>gas</b> in products − moles of gas in reactants. Round to 2 sig figs.`,
+   why:`Δn = ${gasMoles(r.R)} − ${gasMoles(r.L)} = ${negS(dn)}${het?' (gases only)':''}.<br>${dn===0?`Δn = 0, so (RT)<sup>0</sup> = 1 and ${to} = ${from} = <b>${nf(ans,2)}</b>`:toKp?`K<sub>p</sub> = ${nf(K,2)} × ${rt} = <b>${nf(ans,2)}</b>`:`K<sub>c</sub> = K<sub>p</sub> ÷ (RT)<sup>Δn</sup> = ${nf(K,2)} ÷ ${rt} = <b>${nf(ans,2)}</b>`}`,
+   slips:sl,chk:{t:'kp',rid:r.id,K,T,toKp}}}}
+/* ---------- combining K: multiply a reaction, add two reactions ---------- */
+const coefS=x=>x===1?'':x===0.5?'½ ':x===1.5?'3⁄2 ':x===2.5?'5⁄2 ':x+' ';
+const scaleText=(r,n)=>{const a=n<0?r.R:r.L,b=n<0?r.L:r.R,m=Math.abs(n),t=e=>`${coefS(e[0]*m)}${e[1]}(${e[2]})`;return a.map(t).join(' + ')+' ⇌ '+b.map(t).join(' + ')};
+const KSUM=[
+ {a:'N₂(g) + O₂(g) ⇌ 2 NO(g)',b:'2 NO(g) + O₂(g) ⇌ 2 NO₂(g)',t:'N₂(g) + 2 O₂(g) ⇌ 2 NO₂(g)',inv:false,ctx:'How car engines make brown smog'},
+ {a:'N₂(g) + O₂(g) ⇌ 2 NO(g)',b:'2 NO₂(g) ⇌ 2 NO(g) + O₂(g)',t:'N₂(g) + 2 O₂(g) ⇌ 2 NO₂(g)',inv:true,ctx:'How car engines make brown smog'},
+ {a:'CH₄(g) + H₂O(g) ⇌ CO(g) + 3 H₂(g)',b:'CO(g) + H₂O(g) ⇌ CO₂(g) + H₂(g)',t:'CH₄(g) + 2 H₂O(g) ⇌ CO₂(g) + 4 H₂(g)',inv:false,ctx:'Making hydrogen fuel from natural gas'},
+ {a:'CH₄(g) + H₂O(g) ⇌ CO(g) + 3 H₂(g)',b:'CO₂(g) + H₂(g) ⇌ CO(g) + H₂O(g)',t:'CH₄(g) + 2 H₂O(g) ⇌ CO₂(g) + 4 H₂(g)',inv:true,ctx:'Making hydrogen fuel from natural gas'}];
+function kManQ(){if(Math.random()<0.5){const r=rxOf(pick(['haber','so3','no2','hi','pcl5','co','no'])),n=pick([2,0.5,3,-2,-1]),K=r2(11,95,pick([-3,-2,-1,0,1,2])),ans=K**n;
+  const nT=n===0.5?'½':n===-1?'reversed':n===-2?'reversed and doubled':'× '+n,form=n===0.5?'√K':n===-1?'1/K':n===-2?'1/K<sup>2</sup>':'K<sup>'+n+'</sup>';
+  return {type:'num',item:'kman.scale',topic:'kp',video:'krules',answer:ans,sf:2,unit:'',prompt:`K<sub>c</sub> = <b>${nf(K,2)}</b> for the first reaction. Find K<sub>c</sub> for the second one (${nT}).`,
+   html:`<div class="rxn">${rxText(r)}</div><div class="rxn">${scaleText(r,n)}</div>`,
+   hint:'Reversing a reaction gives 1/K. Multiplying every coefficient by n raises K to the power n (½ means a square root).',
+   why:`The second reaction is the first one ${nT}, so K<sub>new</sub> = ${form} = <b>${nf(ans,2)}</b>.`,
+   slips:[[K*Math.abs(n),'Multiplying the coefficients raises K to that <b>power</b>; it does not multiply K.'],[K,'Changing the coefficients changes K.'],[K**-n,'Check the direction: reversing flips K to 1/K.']],chk:{t:'scale',K,n}}}
+ const s=pick(KSUM),K1=r2(11,95,pick([-31,-5,-3,-2,-1,1,2])),K2=r2(11,95,pick([-3,-2,-1,1,2,3,6])),ans=s.inv?K1/K2:K1*K2;
+ return {type:'num',item:'kman.sum',topic:'kp',video:'krules',answer:ans,sf:2,unit:'',prompt:`Use K<sub>1</sub> and K<sub>2</sub> to find K for the <b>overall</b> reaction.`,
+  html:`<div class="givens" style="flex-direction:column;align-items:center"><span>① ${s.a} &nbsp; K<sub>1</sub> = ${nf(K1,2)}</span><span>② ${s.b} &nbsp; K<sub>2</sub> = ${nf(K2,2)}</span></div><div class="rxn">Overall: ${s.t}<span class="dh">${s.ctx}</span></div>`,
+  hint:`Add the reactions so they cancel to the overall one. Adding reactions <b>multiplies</b> their K values${s.inv?'; a reaction you have to flip uses 1/K':''}.`,
+  why:`${s.inv?'Flip reaction ② (its K becomes 1/K<sub>2</sub>), then add it to ①':'Add ① and ②: NO or CO cancels'}. K = K<sub>1</sub> ${s.inv?'÷':'×'} K<sub>2</sub> = ${nf(K1,2)} ${s.inv?'÷':'×'} ${nf(K2,2)} = <b>${nf(ans,2)}</b>`,
+  slips:[[K1+K2,'Adding reactions <b>multiplies</b> their K values; it does not add them.'],[s.inv?K1*K2:K1/K2,s.inv?'Reaction ② runs backward in the overall reaction, so use 1/K<sub>2</sub>.':'Both reactions run as written, so multiply K<sub>1</sub> × K<sub>2</sub>.']],chk:{t:'sum',K1,K2,inv:s.inv}}}
+/* ---------- ICE tables ---------- */
+const cxS=(c,s)=>(s<0?'−':'+')+(c===1?'':c)+'x';
+function iceHTML(cols,rows){return `<div class="icewrap"><table class="icet"><caption>ICE table (M)</caption><tr><th scope="col"><span class="sr-only" style="position:absolute;left:-9999px">Row</span></th>${cols.map(c=>`<th scope="col">[${c}]</th>`).join('')}</tr>${rows.map(([l,full,row])=>`<tr><th scope="row" class="rl"><abbr title="${full}">${l}</abbr></th>${row.map(v=>`<td${v==='?'?' class="q"':''}>${v}</td>`).join('')}</tr>`).join('')}</table></div>`}
+const ICE_ROWS=(I,C,E)=>[['I','Initial',I],['C','Change',C],['E','Equilibrium',E]];
+const spOf=r=>[...r.L.map(e=>({f:e[1],c:e[0],s:-1,ph:e[2]})),...r.R.map(e=>({f:e[1],c:e[0],s:1,ph:e[2]}))].filter(o=>o.ph==='g'||o.ph==='aq');
+const eExpr=(o,I)=>I&&I!=='0'?`${I} ${o.s<0?'−':'+'} ${o.c===1?'':o.c}x`:`${o.c===1?'':o.c}x`;
+/* Step 1: pick the Change row (a mistake-specific reason for each wrong row) */
+function changeStep(sp,o){const row=f=>sp.map(f).join(', '),right=row(p=>cxS(p.c,p.s)),ch=[[right,true,'Nothing on the right side yet, so the reaction runs forward: reactants go down (−) and products go up (+), each by its coefficient × x.']];
+ const add=(t,w)=>{if(!ch.some(c=>c[0]===t))ch.push([t,false,w])};
+ add(row(p=>cxS(p.c,-p.s)),o.revWhy||'Backward: with no products at the start, the reaction can only run forward, so reactants go <b>down</b> (−) and products go <b>up</b> (+).');
+ add(row(p=>cxS(1,p.s)),'The changes follow the <b>coefficients</b>: in the balanced equation, each species changes by its coefficient × x.');
+ add(row(p=>(p.s<0?'−':'+')+'x'+(p.c>1?`<sup>${p.c}</sup>`:'')),'Coefficients <b>multiply</b> x in the Change row. They become exponents only in the K expression.');
+ add(row(p=>cxS(p.c,-1)),'Products are being made, so their change is <b>+</b>.');
+ return ch.slice(0,4)}
+const ICE_K_IDS=['hi','no2','pcl5','so3','haber','meth'];
+/* given starting reactants + one measured equilibrium concentration → K (all E values ≥ 0.100 M with 3 decimals, so 3 sig figs hold) */
+function iceFindK(step=true){for(let t=0;t<400;t++){const r=rxOf(pick(ICE_K_IDS)),sp=spOf(r),I={};sp.forEach(o=>I[o.f]=o.s<0?rnd(300,999):0);
+  const lo=Math.ceil(Math.max(...sp.filter(o=>o.s>0).map(o=>100/o.c))),hi=Math.floor(Math.min(...sp.filter(o=>o.s<0).map(o=>(I[o.f]-100)/o.c)));if(hi<lo)continue;
+  const xi=rnd(lo,hi),E={},Iv={};sp.forEach(o=>{E[o.f]=(I[o.f]+o.s*o.c*xi)/1000;Iv[o.f]=I[o.f]/1000});const K=kOf(r,E);if(!(K>1e-3&&K<1e4))continue;
+  const kn=Math.random()<0.7?pick(sp.filter(o=>o.s>0)):pick(sp.filter(o=>o.s<0)),x=xi/1000,cols=sp.map(o=>o.f);
+  const Irow=sp.map(o=>o.s<0?nf(Iv[o.f],3):'0'),Crow=sp.map(o=>cxS(o.c,o.s)),Erow=sp.map(o=>eExpr(o,o.s<0?nf(Iv[o.f],3):''));
+  const full=iceHTML(cols,ICE_ROWS(Irow,sp.map(o=>(o.s<0?'−':'+')+nf(o.c*x,3)),sp.map(o=>nf(E[o.f],3))));
+  const solveX=kn.s>0?`${eExpr(kn,'')} = ${nf(E[kn.f],3)}, so x = ${nf(x,3)}`:`${eExpr(kn,nf(Iv[kn.f],3))} = ${nf(E[kn.f],3)}, so x = ${nf(x,3)}`;
+  /* slip: forgot the coefficient when solving for x */
+  const sl=[[1/K,'That is upside down: K is <b>products over reactants</b>.'],[kVariant(r,E,'noexp'),'Each equilibrium concentration is raised to its <b>coefficient</b> as an exponent.'],[kOf(r,Object.fromEntries(sp.map(o=>[o.f,o.s<0?Iv[o.f]:E[o.f]]))),'Use the <b>equilibrium</b> (E row) concentrations for the reactants, not the starting ones.']];
+  if(kn.c>1){const xw=kn.s>0?E[kn.f]:Iv[kn.f]-E[kn.f],Ew={};sp.forEach(o=>Ew[o.f]=Iv[o.f]+o.s*o.c*xw);if(Object.values(Ew).every(v=>v>0))sl.push([kOf(r,Ew),`Solve for x using the coefficient: [${kn.f}] changes by ${kn.c}x, so x = (change) ÷ ${kn.c}.`])}
+  const n={type:'num',item:'ice.findK',topic:'ice',video:'kcalc',answer:K,sf:3,unit:'',
+   prompt:`${step?'':'A flask starts with only the reactants in the I row. '}At equilibrium, [${kn.f}] = <b>${nf(E[kn.f],3)} M</b>. Find K<sub>c</sub>.`,
+   html:rxHTML(r,false,false)+iceHTML(cols,ICE_ROWS(Irow,step?Crow:sp.map(()=>'?'),step?Erow:sp.map(()=>'?'))),
+   stepHtml:iceHTML(cols,ICE_ROWS(Irow,Crow,Erow)),
+   hint:`Set the E entry for ${kn.f} equal to ${nf(E[kn.f],3)} and solve for x. Fill in the whole E row, then use ${kForm(r)}. Round to 3 sig figs.`,
+   why:`${solveX}.<br>${full}${kForm(r)} = ${frac(valTerms(r.R,E,Object.fromEntries(sp.map(o=>[o.f,3]))),valTerms(r.L,E,Object.fromEntries(sp.map(o=>[o.f,3]))))} = <b>${nf(K,3)}</b>`,
+   slips:sl,chk:{t:'iceK',rid:r.id,I:Iv,kn:kn.f,E:E[kn.f]}};
+  if(!step)return n;
+  const b=mc({video:'kcalc',prompt:'<b>Step 1 of 2:</b> Set up the ICE table. The flask starts with only reactants (I row). Which <b>Change</b> row is right?',
+   html:rxHTML(r,false,false)+iceHTML(cols,ICE_ROWS(Irow,sp.map(()=>'?'),sp.map(()=>'?'))),hint:'With no products at the start, the reaction runs forward. Use the coefficients: each species changes by its coefficient × x.',
+   choices:changeStep(sp,{}),bank:'ice.change',slug:'ice change '+r.id});
+  return Object.assign(b,{item:'ice.change',topic:'ice',then:n,thenMsg:'✅ Change row right! ',thenNext:'Now find K ↓'})}}
+/* small K (drop x, then the 5% check) vs. larger K (quadratic) vs. perfect squares */
+const ICE_X=[
+ {f:'AB',r:{L:[[1,'COCl₂','g']],R:[[1,'CO','g'],[1,'Cl₂','g']],ctx:'Phosgene breaking down'},ask:1},
+ {f:'AB',r:{L:[[1,'PCl₅','g']],R:[[1,'PCl₃','g'],[1,'Cl₂','g']]},ask:2},
+ {f:'A2B',r:{L:[[1,'N₂O₄','g']],R:[[2,'NO₂','g']]},ask:1},
+ {f:'air',r:{L:[[1,'N₂','g'],[1,'O₂','g']],R:[[2,'NO','g']],ctx:'Air heated in a car engine'},ask:2},
+ {f:'sq2',r:{L:[[1,'H₂','g'],[1,'I₂','g']],R:[[2,'HI','g']]},ask:2},
+ {f:'sqD',r:{L:[[2,'HI','g']],R:[[1,'H₂','g'],[1,'I₂','g']]},ask:1}];
+/* exact x for each form (a closed-form root; check-1b.js re-solves by bisection) */
+function iceXexact(f,K,a,b){if(f==='AB')return (-K+Math.sqrt(K*K+4*K*a))/2;if(f==='A2B')return (-K+Math.sqrt(K*K+16*K*a))/8;
+ if(f==='air'){const A=4-K,B=K*(a+b),C=-K*a*b;return (-B+Math.sqrt(B*B-4*A*C))/(2*A)}if(f==='sq2'){const s=Math.sqrt(K);return a*s/(2+s)}const s=Math.sqrt(K);return a*s/(1+2*s)}
+function iceXapprox(f,K,a,b){return f==='AB'?Math.sqrt(K*a):f==='A2B'?Math.sqrt(K*a/4):f==='air'?Math.sqrt(K*a*b)/2:NaN}
+function iceX(step=true,want){for(let t=0;t<300;t++){const it=pick(ICE_X.filter(z=>!want||(want==='sq'?/^sq/.test(z.f):!/^sq/.test(z.f)))),r=it.r,sp=spOf(r),sq=/^sq/.test(it.f);
+  const small=!sq&&Math.random()<0.55,a=rnd(100,999)/1000,b=it.f==='air'?rnd(100,999)/1000:a;
+  let K,sfK=2;if(it.f==='sq2'){K=rnd(200,800)/10;sfK=3}else if(it.f==='sqD'){K=r2(11,60,-2)}else if(small){K=r2(11,95,pick([-11,-10,-9,-8,-7,-6,-5]))}else{K=r2(11,95,pick([-2,-1,0]))}
+  const x=iceXexact(it.f,K,a,b),ap=iceXapprox(it.f,K,a,b),base=Math.min(a,b),pct=ap/base*100;
+  if(it.f==='air'&&K>=3.5)continue;if(!sq){if(small&&pct>1)continue;if(!small&&(pct<12||x>=base*0.95))continue}
+  const o=sp[it.ask],val=o.s<0?(o.f===sp[0].f?a:b)-o.c*x:o.c*x;if(!(val>0))continue;
+  const sf=it.f==='sq2'?3:2,Iv=sp.map(p=>p.s<0?nf(p.f===sp[0].f?a:b,3):'0'),cols=sp.map(p=>p.f),Crow=sp.map(p=>cxS(p.c,p.s)),Erow=sp.map((p,i)=>eExpr(p,p.s<0?Iv[i]:''));
+  const kE=`${it.f==='AB'?'x<sup>2</sup> / ('+Iv[0]+' − x)':it.f==='A2B'?'(2x)<sup>2</sup> / ('+Iv[0]+' − x)':it.f==='air'?`(2x)<sup>2</sup> / [(${Iv[0]} − x)(${Iv[1]} − x)]`:it.f==='sq2'?`(2x)<sup>2</sup> / (${Iv[0]} − x)<sup>2</sup>`:`x<sup>2</sup> / (${Iv[0]} − 2x)<sup>2</sup>`}`;
+  const solve=sq?`Both top and bottom are perfect squares, so take the square root of both sides: ${it.f==='sq2'?`2x / (${Iv[0]} − x) = √${nf(K,sfK)} = ${nf(Math.sqrt(K),3)}`:`x / (${Iv[0]} − 2x) = √${nf(K,sfK)} = ${nf(Math.sqrt(K),3)}`}, so x = ${nf(x,3)}`
+   :small?`K is tiny, so drop x next to the starting concentration: x ≈ ${nf(ap,3)} M. 5% check: ${nf(ap,2)} ÷ ${nf(base,3)} = ${nf(pct,2)}% (under 5%, so the shortcut is fine)`
+   :`The shortcut gives x ≈ ${nf(ap,3)}, which is ${nf(pct,2)}% of ${nf(base,3)}: more than 5%, so solve the quadratic. x = ${nf(x,3)}`;
+  const askTxt=o.s<0?`${Iv[it.ask]} − ${o.c===1?'':o.c}x`:`${o.c===1?'':o.c}x`;
+  const sl=[];if(!sq&&!small){const av=o.s<0?(o.f===sp[0].f?a:b)-o.c*ap:o.c*ap;sl.push([av,`That is the small-x shortcut, but x is ${nf(pct,2)}% of ${nf(base,3)}: more than 5%. Use the quadratic formula.`])}
+  if(o.s>0&&o.c>1)sl.push([x,`That is x. The E row says [${o.f}] = ${askTxt}.`]);if(o.s<0)sl.push([x,`That is x, the change. [${o.f}] at equilibrium = ${askTxt}.`]);
+  const n={type:'num',item:'ice.'+(sq?'square':small?'smallx':'quad'),topic:sq||!small?'ice':'smallx',video:'calc',answer:val,sf,unit:'M',
+   prompt:`${step?'<b>Step 2 of 2:</b> ':''}K<sub>c</sub> = <b>${nf(K,sfK)}</b>. The flask starts with ${it.f==='air'?`[N₂] = ${Iv[0]} M and [O₂] = ${Iv[1]} M`:it.f==='sq2'?`[H₂] = [I₂] = ${Iv[0]} M`:`[${sp[0].f}] = ${Iv[0]} M`} and no ${it.f==='sqD'?'H₂ or I₂':'products'}. Find <b>[${o.f}]</b> at equilibrium.`,
+   html:rxHTML(r,false,false)+iceHTML(cols,ICE_ROWS(Iv,Crow,Erow)),stepHtml:'',
+   hint:`K<sub>c</sub> = ${kE} = ${nf(K,sfK)}. ${sq?'Both sides are perfect squares: take the square root first.':'If K is tiny next to the starting concentration, drop x there, then check that x is under 5% of it. If not, use the quadratic formula.'} Then [${o.f}] = ${askTxt}. Round to ${sf} sig figs.`,
+   why:`${kE} = ${nf(K,sfK)}<br>${solve}.<br>[${o.f}] = ${askTxt} = <b>${nf(val,sf)} M</b>`,
+   slips:sl,alts:small?[o.s>0?o.c*ap:val]:[],chk:{t:'iceX',f:it.f,K,a,b,ask:it.ask,sp:sp.map(p=>[p.f,p.c,p.s])}};
+  if(!step||sq)return Object.assign(n,{prompt:n.prompt.replace('<b>Step 2 of 2:</b> ','')});
+  const ok=small,pc=`The shortcut gives x ≈ ${nf(ap,2)} M, which is ${nf(pct,2)}% of ${nf(base,3)} M`;
+  const ch=[['Yes: K is tiny next to the starting amount, so x is negligible',ok,ok?`${pc}: under 5%, so dropping x is fine.`:`${pc}: more than 5%, so x is not negligible here.`],
+   ['No: x is too big to drop, so solve the quadratic formula',!ok,!ok?`${pc}: more than 5%, so use the quadratic formula.`:`${pc}: under 5%, so the shortcut works and is much faster.`]];
+  if(!ok&&K<1)ch.push(['Yes: K is less than 1, so x is always small enough to just drop',false,'K &lt; 1 is not enough. What matters is how K compares with the starting concentration; check that x is under 5% of it.']);
+  if(ok)ch.push(['No: you can never drop x from an ICE table, so always use the quadratic',false,'You can, when K is tiny compared with the starting concentration. Then check that x is under 5% of it.']);
+  const st1=mc({video:'calc',keepOrder:true,prompt:`<b>Step 1 of 2:</b> K<sub>c</sub> = <b>${nf(K,2)}</b> and the flask starts with ${it.f==='air'?`${Iv[0]} M N₂ and ${Iv[1]} M O₂`:`${Iv[0]} M ${sp[0].f}`}. Can you use the <b>small-x</b> shortcut (drop x next to the starting concentration)?`,
+   html:rxHTML(r,false,false)+iceHTML(cols,ICE_ROWS(Iv,Crow,Erow)),hint:`Try the shortcut: solve ${kE.replace(/ − x\)/g,')')} = K for x. Is x under 5% of ${nf(base,3)} M?`,choices:ch,bank:'ice.smallx',slug:'small x '+it.f});
+  return Object.assign(st1,{item:'ice.can',topic:'smallx',then:n,thenMsg:ok?'✅ Right: the shortcut works here. ':'✅ Right: the shortcut fails here. ',thenNext:'Now find the concentration ↓',chk:{t:'iceCan',f:it.f,K,a,b,ok}})}}
+const IDEAS13=[
+ {v:'kexpr',p:'For which reaction does K<sub>p</sub> equal K<sub>c</sub>?',h:'K<sub>p</sub> = K<sub>c</sub>(RT)<sup>Δn</sup>. When is (RT)<sup>Δn</sup> equal to 1?',c:[
+  ['H₂(g) + I₂(g) ⇌ 2 HI(g)',true,'2 moles of gas on each side: Δn = 0, so (RT)<sup>0</sup> = 1 and K<sub>p</sub> = K<sub>c</sub>.'],
+  ['N₂(g) + 3 H₂(g) ⇌ 2 NH₃(g)',false,'4 moles of gas become 2: Δn = −2, so K<sub>p</sub> ≠ K<sub>c</sub>.'],
+  ['N₂O₄(g) ⇌ 2 NO₂(g)',false,'1 mole of gas becomes 2: Δn = +1.'],
+  ['CaCO₃(s) ⇌ CaO(s) + CO₂(g)',false,'Only gases count: 0 → 1 mole of gas, so Δn = +1.']]},
+ {v:'kcalc',p:'A flask starts with only reactants. What is Q at the start, and which way does the reaction go?',h:'Q has products on top. What are the product concentrations at the start?',c:[
+  ['Q = 0, so Q < K and it shifts toward products',true,'With no products, the top of Q is 0. Q &lt; K, so the forward reaction runs.'],
+  ['Q = K, so nothing happens',false,'Q = K only at equilibrium. With no products, Q = 0.'],
+  ['Q is infinite, so Q > K and it shifts toward reactants',false,'That would be a flask with only products (zero on the bottom).'],
+  ['Q = 1, so it is balanced',false,'Q = 1 has no special meaning; compare Q with K.']]},
+ {v:'krules',p:'You add more H₂ to an equilibrium mixture of N₂, H₂ and NH₃ at constant temperature. What happens to Q and K right after?',h:'Which one depends on concentrations at this moment, and which one only on temperature?',c:[
+  ['Q drops below K; K stays the same',true,'H₂ is on the bottom of Q, so Q falls. K only changes with temperature. Q &lt; K: the reaction shifts toward products.'],
+  ['K drops, but Q stays the same as before',false,'K is fixed at a given temperature. The added H₂ changes Q.'],
+  ['Both Q and K drop',false,'Only temperature changes K.'],
+  ['Q rises above K',false,'H₂ is a reactant (bottom of Q), so adding it makes Q smaller.']]},
+ {v:'krules',p:'If you multiply every coefficient in a reaction by 2, what happens to K?',h:'Each coefficient is an exponent in K.',c:[
+  ['K is squared (K<sup>2</sup>)',true,'Every exponent doubles, so the whole expression is squared.'],
+  ['K doubles (2K)',false,'Coefficients are exponents, so doubling them squares K; it does not double it.'],
+  ['K stays exactly the same',false,'The expression changes, so K changes.'],
+  ['K becomes 1/K',false,'1/K is for reversing the reaction.']]},
+ {v:'calc',p:'When can you drop x next to a starting concentration in an ICE table (the small-x shortcut)?',h:'Think about the 5% check.',c:[
+  ['When K is tiny next to it and x is under 5% of it',true,'A tiny K means little reacts. Always check: x ÷ starting concentration × 100 should be under 5%.'],
+  ['Whenever K is less than 1, no matter the concentration',false,'K &lt; 1 alone is not enough; K = 0.5 with 0.10 M is not small. Compare K with the concentration and check 5%.'],
+  ['Only when K is very large, like more than 1000',false,'A large K means the reaction goes almost all the way; x is not small then.'],
+  ['Never: you always need the quadratic formula',false,'The shortcut is fine when the 5% check passes.']]},
+ {v:'kexpr',p:'Raising the temperature of an exothermic reaction at equilibrium does what to K?',h:'For an exothermic reaction, heat is a product.',c:[
+  ['K gets smaller',true,'Heat acts like a product, so adding heat shifts the reaction toward reactants. Temperature is the only stress that changes K.'],
+  ['K gets larger',false,'That happens for an endothermic reaction.'],
+  ['K stays the same; only Q changes',false,'That is true for concentration or pressure changes, not temperature.'],
+  ['K becomes 1',false,'K just shifts to a new value at the new temperature.']]}];
+/* ---------- Ch 15: solubility (Ksp at 25 °C; values in the style of OpenStax Appendix J) ---------- */
+const SALT=(f,a,cat,an,m,n,ksp,mm,ctx,cs,as)=>({f,a,cat,an,m,n,ksp,mm:Number(mm),mmS:mm,ctx,cs,as});   /* mm: molar mass as printed (g/mol) */
+const SALTS=[
+ SALT('AgCl','AgCl','Ag⁺','Cl⁻',1,1,1.6e-10,'143.32','','AgNO₃','NaCl'),SALT('AgBr','AgBr','Ag⁺','Br⁻',1,1,5.0e-13,'187.77','in black-and-white photo film','AgNO₃','NaBr'),
+ SALT('AgI','AgI','Ag⁺','I⁻',1,1,1.5e-16,'234.77','','AgNO₃','KI'),SALT('BaSO₄','BaSO4','Ba²⁺','SO₄²⁻',1,1,1.1e-10,'233.39','the "barium milkshake" for X-rays','Ba(NO₃)₂','Na₂SO₄'),
+ SALT('SrSO₄','SrSO4','Sr²⁺','SO₄²⁻',1,1,3.4e-7,'183.68','','Sr(NO₃)₂','Na₂SO₄'),SALT('CaCO₃','CaCO3','Ca²⁺','CO₃²⁻',1,1,3.4e-9,'100.09','limestone, seashells and antacids','Ca(NO₃)₂','Na₂CO₃'),
+ SALT('CaC₂O₄','CaC2O4','Ca²⁺','C₂O₄²⁻',1,1,2.3e-9,'128.10','most kidney stones','Ca(NO₃)₂','Na₂C₂O₄'),SALT('CaF₂','CaF2','Ca²⁺','F⁻',1,2,3.9e-11,'78.07','the mineral fluorite','Ca(NO₃)₂','NaF'),
+ SALT('BaF₂','BaF2','Ba²⁺','F⁻',1,2,1.8e-7,'175.32','','Ba(NO₃)₂','NaF'),SALT('PbI₂','PbI2','Pb²⁺','I⁻',1,2,1.4e-8,'461.0','the bright yellow "golden rain" precipitate','Pb(NO₃)₂','KI'),
+ SALT('PbCl₂','PbCl2','Pb²⁺','Cl⁻',1,2,1.7e-5,'278.1','','Pb(NO₃)₂','NaCl'),SALT('Mg(OH)₂','Mg(OH)2','Mg²⁺','OH⁻',1,2,5.6e-12,'58.32','milk of magnesia (an antacid)','Mg(NO₃)₂','NaOH'),
+ SALT('Ca(OH)₂','Ca(OH)2','Ca²⁺','OH⁻',1,2,5.0e-6,'74.09','slaked lime','Ca(NO₃)₂','NaOH'),SALT('Ag₂CrO₄','Ag2CrO4','Ag⁺','CrO₄²⁻',2,1,9.0e-12,'331.73','the red-brown end point of a chloride titration','AgNO₃','K₂CrO₄'),
+ SALT('Fe(OH)₃','Fe(OH)3','Fe³⁺','OH⁻',1,3,2.8e-39,'106.87','rust-colored sludge','Fe(NO₃)₃','NaOH'),SALT('Ag₃PO₄','Ag3PO4','Ag⁺','PO₄³⁻',3,1,8.9e-17,'418.58','','AgNO₃','Na₃PO₄'),
+ SALT('Ca₃(PO₄)₂','Ca3(PO4)2','Ca²⁺','PO₄³⁻',3,2,2.1e-33,'310.18','bone mineral','Ca(NO₃)₂','Na₃PO₄')];
+const ionT=(i,k)=>`[${i}]${k>1?`<sup>${k}</sup>`:''}`;
+const kspForm=S=>`K<sub>sp</sub> = ${ionT(S.cat,S.m)}${ionT(S.an,S.n)}`;
+const dissText=S=>`${S.f}(s) ⇌ ${S.m>1?S.m+' ':''}${S.cat}(aq) + ${S.n>1?S.n+' ':''}${S.an}(aq)`;
+const dissHTML=S=>`<div class="rxn">${dissText(S)}${S.ctx?`<span class="dh">${S.ctx}</span>`:''}</div>`;
+const sExpr=S=>`(${S.m>1?S.m:''}s)${S.m>1?`<sup>${S.m}</sup>`:''}(${S.n>1?S.n:''}s)${S.n>1?`<sup>${S.n}</sup>`:''}`;
+const sFac=S=>S.m**S.m*S.n**S.n;
+const sOfKsp=S=>(S.ksp/sFac(S))**(1/(S.m+S.n));
+function kspBuildQ(){const S=pick(SALTS),r={L:[[1,S.f,'s']],R:[[S.m,S.cat,'aq'],[S.n,S.an,'aq']]};
+ const q=buildQ(r,{topic:'ksp',prompt:`Build the <b>K<sub>sp</sub></b> expression for ${S.f} dissolving: for each substance tap <b>Top</b>, <b>Bottom</b> or <b>Leave out</b>, then set its exponent.`,html:dissHTML(S)});
+ q.why=q.why.replace(/^K = /,'K<sub>sp</sub> = ');q.video='ksp';q.item='build.ksp';return q}
+function kspFromSQ(){const S=pick(SALTS),gL=Math.random()<0.35,s0=sOfKsp(S);let s,giv,g=0;
+ if(gL){g=Number((s0*S.mm).toPrecision(2));s=g/S.mm;giv=`<b>${nf(g,2)} g</b> of ${S.f} dissolves in 1.00 L of water (molar mass ${S.mmS} g/mol)`}else{s=Number(s0.toPrecision(2));giv=`The molar solubility of ${S.f} is <b>${nf(s,2)} M</b>`}
+ const ans=sFac(S)*s**(S.m+S.n),sl=[];if(S.m>1||S.n>1)sl.push([s**(S.m+S.n),`Each ion's concentration is its coefficient × s: ${S.m>1?`[${S.cat}] = ${S.m}s`:`[${S.an}] = ${S.n}s`}.`],[s*s,`Not a 1:1 salt: K<sub>sp</sub> = ${sExpr(S)}, not s².`],[S.m*s*S.n*s,'Raise each concentration to its coefficient as an exponent.']);
+ if(gL)sl.push([sFac(S)*(s*S.mm)**(S.m+S.n),'Change g/L to mol/L first: divide by the molar mass.']);
+ return {type:'num',item:'ksp.fromS'+(gL?'.g':''),topic:'ksp',video:'ksp',answer:ans,sf:2,unit:'',prompt:`${giv} at 25 °C. Calculate K<sub>sp</sub>.`,html:dissHTML(S),
+  hint:`${gL?'First change g/L to mol/L (÷ molar mass): that is s. ':''}At equilibrium [${S.cat}] = ${S.m>1?S.m:''}s and [${S.an}] = ${S.n>1?S.n:''}s, so ${kspForm(S)} = ${sExpr(S)}. Round to 2 sig figs.`,
+  why:`${gL?`s = ${nf(s*S.mm,2)} g/L ÷ ${S.mmS} g/mol = ${nf(s,3)} M<br>`:''}${kspForm(S)} = ${sExpr(S)} = ${sFac(S)>1?sFac(S)+' × ':''}(${nf(s,gL?3:2)})<sup>${S.m+S.n}</sup> = <b>${nf(ans,2)}</b>`,slips:sl,chk:{t:'kspFromS',a:S.a,gL,given:gL?g:s,ans}}}
+function sFromKspQ(){const S=pick(SALTS),gL=Math.random()<0.3,s=sOfKsp(S),ans=gL?s*S.mm:s,sl=[];
+ if(S.m>1||S.n>1){const w=Math.sqrt(S.ksp);sl.push([gL?w*S.mm:w,`Only a 1:1 salt has s = √K<sub>sp</sub>. Here K<sub>sp</sub> = ${sExpr(S)}.`]);const w2=S.ksp**(1/(S.m+S.n));sl.push([gL?w2*S.mm:w2,`Include the coefficients: K<sub>sp</sub> = ${sExpr(S)} = ${sFac(S)}s<sup>${S.m+S.n}</sup>.`])}
+ if(gL)sl.push([s,'That is the molar solubility (mol/L). Multiply by the molar mass to get g/L.']);
+ return {type:'num',item:'ksp.s'+(gL?'.g':''),topic:'ksp',video:'kspEx',answer:ans,sf:2,unit:gL?'g/L':'M',
+  prompt:`K<sub>sp</sub> of ${S.f} = <b>${nf(S.ksp,2)}</b> at 25 °C. Find its ${gL?`solubility in <b>grams per liter</b> (molar mass ${S.mmS} g/mol)`:'<b>molar solubility</b> (mol/L)'}.`,html:dissHTML(S),
+  hint:`Let s = moles that dissolve per liter. ${kspForm(S)} = ${sExpr(S)}${sFac(S)>1?` = ${sFac(S)}s<sup>${S.m+S.n}</sup>`:''}. Solve for s${S.m+S.n>2?` (take the ${S.m+S.n===3?'cube':S.m+S.n===4?'fourth':'fifth'} root)`:''}.${gL?' Then × molar mass.':''} Round to 2 sig figs.`,
+  why:`${kspForm(S)} = ${sExpr(S)}${sFac(S)>1?` = ${sFac(S)}s<sup>${S.m+S.n}</sup>`:''} = ${nf(S.ksp,2)}<br>s = ${S.m+S.n===2?'√':`<sup>${S.m+S.n}</sup>√`}(${nf(S.ksp,2)}${sFac(S)>1?' ÷ '+sFac(S):''}) = ${gL?`${nf(s,3)} M<br>${nf(s,3)} mol/L × ${S.mmS} g/mol = <b>${nf(ans,2)} g/L</b>`:`<b>${nf(s,2)} M</b>`}`,slips:sl,chk:{t:'sFromKsp',a:S.a,gL,ans}}}
+/* exact solubility with a common ion: (m s + Cm)^m (n s + Cx)^n = Ksp, by bisection */
+function solveCommon(S,onCat,C){const f=s=>(S.m*s+(onCat?C:0))**S.m*(S.n*s+(onCat?0:C))**S.n-S.ksp;let lo=0,hi=sOfKsp(S);for(let i=0;i<200;i++){const md=(lo+hi)/2;if(f(md)>0)hi=md;else lo=md}return (lo+hi)/2}
+const CI_C=[0.010,0.020,0.050,0.10,0.15,0.20,0.25];
+function commonIonQ(){for(let t=0;t<200;t++){const S=pick(SALTS),onCat=Math.random()<0.5,C=pick(CI_C);
+  const ap=onCat?(S.ksp/C**S.m)**(1/S.n)/S.n:(S.ksp/C**S.n)**(1/S.m)/S.m,kc=onCat?S.m:S.n;if(kc*kc*ap>0.004*C)continue;   /* the shortcut stays within 0.4% of the exact answer */
+  const s=solveCommon(S,onCat,C),src=onCat?S.cs:S.as,ion=onCat?S.cat:S.an,k=onCat?S.m:S.n,s0=sOfKsp(S);
+  const eq=onCat?`(${nf(C,2)})${S.m>1?`<sup>${S.m}</sup>`:''}(${S.n>1?S.n:''}s)${S.n>1?`<sup>${S.n}</sup>`:''}`:`(${S.m>1?S.m:''}s)${S.m>1?`<sup>${S.m}</sup>`:''}(${nf(C,2)})${S.n>1?`<sup>${S.n}</sup>`:''}`;
+  const sl=[[s0,`That is the solubility in <b>pure water</b>. The extra ${ion} from ${src} pushes the equilibrium left (Le Châtelier), so <b>less</b> dissolves.`]];
+  if(k>1)sl.push([onCat?(S.ksp/C)**(1/S.n)/S.n:(S.ksp/C)**(1/S.m)/S.m,`Raise the common-ion concentration to its exponent: (${nf(C,2)})<sup>${k}</sup>.`]);
+  const ok=onCat?S.n:S.m;if(ok>1)sl.push([onCat?(S.ksp/C**S.m)**(1/S.n):(S.ksp/C**S.n)**(1/S.m),`That is ${ok}s. Divide by ${ok} to get s.`]);
+  return {type:'num',item:'ksp.common',topic:'common',video:'kspEx',answer:s,sf:2,unit:'M',prompt:`K<sub>sp</sub> of ${S.f} = <b>${nf(S.ksp,2)}</b>. Find its molar solubility in <b>${nf(C,2)} M ${src}</b>.`,html:dissHTML(S),
+   hint:`${src} dissolves completely and gives ${nf(C,2)} M ${ion}, a <b>common ion</b>. Then [${ion}] = ${nf(C,2)} + ${k>1?k:''}s ≈ ${nf(C,2)} (s is tiny). Put that into ${kspForm(S)} and solve for s. Round to 2 sig figs.`,
+   why:`[${ion}] = ${nf(C,2)} + ${k>1?k:''}s ≈ ${nf(C,2)} M<br>${kspForm(S)} = ${eq} = ${nf(S.ksp,2)} → s = <b>${nf(s,2)} M</b><br>In pure water s = ${nf(s0,2)} M, so the common ion makes ${S.f} about ${nf(s0/s,2)} times less soluble.`,
+   slips:sl,alts:[ap],chk:{t:'common',a:S.a,onCat,C,ans:s}}}}
+/* will a precipitate form? mix two solutions, dilute, compare Q with Ksp */
+const VOLS=[10.0,20.0,25.0,50.0,100.0];
+function pptQ(){const want=Math.random()<0.5;for(let t=0;t<400;t++){const S=pick(SALTS),V1=pick(VOLS),V2=pick(VOLS),c1=r2(10,90,pick([-5,-4,-3,-2,-1])),c2=r2(10,90,pick([-5,-4,-3,-2,-1]));
+  const Mx=c1*V1/(V1+V2),Xx=c2*V2/(V1+V2),Q=Mx**S.m*Xx**S.n,ratio=Q/S.ksp;if(want?ratio<5:ratio>0.2)continue;
+  const yes='Yes: Q > K<sub>sp</sub>, so a precipitate forms',no='No: Q < K<sub>sp</sub>, so everything stays dissolved',qtxt=`Q = (${nf(Mx,2)})${S.m>1?`<sup>${S.m}</sup>`:''}(${nf(Xx,2)})${S.n>1?`<sup>${S.n}</sup>`:''} = ${nf(Q,2)}`;
+  const tail=want?`${qtxt} &gt; K<sub>sp</sub> = ${nf(S.ksp,2)}: the solution holds more ions than it can, so ${S.f} precipitates.`:`${qtxt} &lt; K<sub>sp</sub> = ${nf(S.ksp,2)}: the solution can hold these ions, so nothing precipitates.`;
+  const q=mc({video:'ksp',prompt:`You mix <b>${V1.toFixed(1)} mL of ${nf(c1,2)} M ${S.cs}</b> with <b>${V2.toFixed(1)} mL of ${nf(c2,2)} M ${S.as}</b>. K<sub>sp</sub> of ${S.f} = ${nf(S.ksp,2)}. Does ${S.f} precipitate?`,html:dissHTML(S),
+   hint:`Mixing dilutes both: [ion] = c × V ÷ total V (${(V1+V2).toFixed(1)} mL). Then Q = ${ionT(S.cat,S.m)}${ionT(S.an,S.n)} and compare with K<sub>sp</sub>.`,
+   why:`After mixing: [${S.cat}] = ${nf(c1,2)} × ${V1.toFixed(1)} ÷ ${(V1+V2).toFixed(1)} = ${nf(Mx,2)} M, [${S.an}] = ${nf(c2,2)} × ${V2.toFixed(1)} ÷ ${(V1+V2).toFixed(1)} = ${nf(Xx,2)} M<br>${tail}`,
+   choices:[[yes,want,want?tail:`${qtxt} is <b>smaller</b> than K<sub>sp</sub> = ${nf(S.ksp,2)}.`],[no,!want,!want?tail:`${qtxt} is <b>larger</b> than K<sub>sp</sub> = ${nf(S.ksp,2)}.`],
+    ['Yes: these two ions always form a solid when they meet',false,'"Insoluble" salts still dissolve a little. A solid forms only when Q is larger than K<sub>sp</sub>.'],
+    ['No: mixing dilutes both solutions too much for any solid',false,'Dilution lowers Q, but the comparison with K<sub>sp</sub> decides.']],bank:'ksp.ppt',slug:'ppt '+S.a});
+  return Object.assign(q,{item:'ksp.ppt',topic:'ppt',chk:{t:'ppt',a:S.a,V1,V2,c1,c2,yes:want}})}return pptQ()}
+/* selective precipitation: which solid forms first as the shared ion is added? */
+function selQ(){for(let t=0;t<300;t++){const A=pick(SALTS),B=pick(SALTS);if(A===B)continue;const sc=A.cat===B.cat;if(!sc&&A.an!==B.an)continue;const ion=sc?A.cat:A.an;if(sc?A.an===B.an:A.cat===B.cat)continue;
+  const c=pick([0.010,0.050,0.10]),need=S=>sc?(S.ksp/c**S.n)**(1/S.m):(S.ksp/c**S.m)**(1/S.n),na=need(A),nb=need(B);if(Math.max(na,nb)/Math.min(na,nb)<3)continue;
+  const first=na<nb?A:B,oth=x=>sc?x.an:x.cat,src=sc?A.cs:A.as,smaller=A.ksp<B.ksp?A:B;
+  const lines=`${A.f} starts when [${ion}] = ${nf(na,2)} M; ${B.f} starts when [${ion}] = ${nf(nb,2)} M.`;
+  const note=smaller!==first?' Notice: the smaller K<sub>sp</sub> does not win here, because the formulas have different ion ratios.':'';
+  const q=mc({video:'kspEx',prompt:`A solution has <b>${nf(c,2)} M ${oth(A)}</b> and <b>${nf(c,2)} M ${oth(B)}</b>. You add ${src} a little at a time. Which solid forms <b>first</b>?`,
+   html:`<div class="givens"><span>K<sub>sp</sub> ${A.f} = ${nf(A.ksp,2)}</span><span>K<sub>sp</sub> ${B.f} = ${nf(B.ksp,2)}</span></div>`,
+   hint:`For each solid, find the [${ion}] where Q just reaches K<sub>sp</sub> (use ${nf(c,2)} M for the other ion). The one that needs <b>less</b> ${ion} forms first.`,
+   why:`${lines} ${first.f} needs less ${ion}, so it precipitates first.${note}`,
+   choices:[[`${first.f} forms first`,true,`${lines}${note}`],[`${(first===A?B:A).f} forms first`,false,`${lines} The one that needs less ${ion} forms first.`],['Both start at the same moment',false,`They need different amounts of ${ion}: ${lines}`]],bank:'ksp.sel',slug:'sel '+A.a+B.a});
+  return Object.assign(q,{item:'ksp.sel',topic:'ppt',chk:{t:'sel',a:A.a,b:B.a,c,first:first.a}})}}
+/* complex ions (Kf) and coupled equilibria */
+const CPLX=[{f:'Ag(NH₃)₂⁺',M:'Ag⁺',L:'NH₃',n:2,kf:1.7e7,ms:'AgNO₃',ls:'NH₃',ctx:'Silver ion in ammonia'},{f:'Cu(NH₃)₄²⁺',M:'Cu²⁺',L:'NH₃',n:4,kf:1.1e13,ms:'Cu(NO₃)₂',ls:'NH₃',ctx:'The deep-blue copper–ammonia ion'},
+ {f:'Ag(S₂O₃)₂³⁻',M:'Ag⁺',L:'S₂O₃²⁻',n:2,kf:4.7e13,ms:'AgNO₃',ls:'Na₂S₂O₃',ctx:'Photo fixer (sodium thiosulfate)'},{f:'Ag(CN)₂⁻',M:'Ag⁺',L:'CN⁻',n:2,kf:1.0e21,ms:'AgNO₃',ls:'NaCN',ctx:'Cyanide leaching in silver mining'},
+ {f:'Zn(NH₃)₄²⁺',M:'Zn²⁺',L:'NH₃',n:4,kf:2.9e9,ms:'Zn(NO₃)₂',ls:'NH₃',ctx:''}];
+const cplxText=X=>`${X.M}(aq) + ${X.n} ${X.L}(aq) ⇌ ${X.f}(aq)`;
+function complexQ(){const X=pick(CPLX);for(let t=0;t<50;t++){const CM=r2(10,90,pick([-3,-2])),L0=pick([0.50,1.0,1.5,2.0,3.0]);if(L0<10*X.n*CM)continue;
+  const Lf=L0-X.n*CM,ans=CM/(X.kf*Lf**X.n);
+  return {type:'num',item:'kf.free',topic:'complex',video:'kspEx',answer:ans,sf:2,unit:'M',prompt:`K<sub>f</sub> of ${X.f} = <b>${nf(X.kf,2)}</b>. You dissolve ${nf(CM,2)} mol of ${X.ms} in 1.0 L of <b>${nf(L0,2)} M ${X.ls}</b>. Find the free <b>[${X.M}]</b> left at equilibrium.`,
+   html:`<div class="rxn">${cplxText(X)}${X.ctx?`<span class="dh">${X.ctx}</span>`:''}</div>`,
+   hint:`K<sub>f</sub> is huge, so almost all the ${X.M} becomes ${X.f}: [${X.f}] ≈ ${nf(CM,2)} M and [${X.L}] ≈ ${nf(L0,2)} − ${X.n} × ${nf(CM,2)}. Then solve K<sub>f</sub> = [${X.f}] / ([${X.M}][${X.L}]<sup>${X.n}</sup>) for [${X.M}].`,
+   why:`[${X.f}] ≈ ${nf(CM,2)} M, [${X.L}] ≈ ${nf(L0,2)} − ${X.n}(${nf(CM,2)}) = ${nf(Lf,3)} M<br>[${X.M}] = ${nf(CM,2)} ÷ (${nf(X.kf,2)} × ${nf(Lf,3)}<sup>${X.n}</sup>) = <b>${nf(ans,2)} M</b>`,
+   slips:[[CM/(X.kf*Lf),`Raise [${X.L}] to the power ${X.n} (its coefficient).`],[CM*X.kf*Lf**X.n,'Upside down: K<sub>f</sub> = [complex] / ([metal][ligand]<sup>n</sup>).'],[CM/(X.kf*L0**X.n),`Almost: ${X.n} × ${nf(CM,2)} M of ${X.L} is used up making the complex.`]],chk:{t:'kf',kf:X.kf,n:X.n,CM,L0,ans}}}return complexQ()}
+const COUPLE=[['AgCl',0],['AgBr',0],['AgBr',2],['AgI',3],['AgCl',2]];
+function coupledQ(){const [sa,xi]=pick(COUPLE),S=SALTS.find(z=>z.a===sa),X=CPLX[xi],K=S.ksp*X.kf,eq=`${S.f}(s) + 2 ${X.L}(aq) ⇌ ${X.f}(aq) + ${S.an}(aq)`;
+ const html=`<div class="givens" style="flex-direction:column;align-items:center"><span>${dissText(S)} &nbsp; K<sub>sp</sub> = ${nf(S.ksp,2)}</span><span>${cplxText(X)} &nbsp; K<sub>f</sub> = ${nf(X.kf,2)}</span></div><div class="rxn">Overall: ${eq}</div>`;
+ if(Math.random()<0.5)return {type:'num',item:'kf.couple',topic:'complex',video:'krules',answer:K,sf:2,unit:'',prompt:`${S.f} dissolves in ${X.ls} because Ag⁺ is pulled into a complex ion. Find K for the <b>overall</b> reaction.`,html,
+  hint:'Add the two reactions: Ag⁺ cancels. Adding reactions multiplies their K values.',why:`K = K<sub>sp</sub> × K<sub>f</sub> = ${nf(S.ksp,2)} × ${nf(X.kf,2)} = <b>${nf(K,2)}</b>${K>1?' (K &gt; 1: the solid dissolves well)':' (still much larger than K<sub>sp</sub>: far more dissolves than in water)'}`,
+  slips:[[S.ksp/X.kf,'Adding the reactions multiplies the K values (no division).'],[S.ksp+X.kf,'Adding reactions multiplies their K values; it does not add them.']],chk:{t:'couple',a:S.a,kf:X.kf,ans:K}};
+ const L0=pick([0.50,1.0,2.0,3.0]),r=Math.sqrt(K),s=r*L0/(1+2*r);
+ return {type:'num',item:'kf.dissolve',topic:'complex',video:'kspEx',answer:s,sf:2,unit:'M',prompt:`How many moles of ${S.f} dissolve per liter of <b>${nf(L0,2)} M ${X.ls}</b>? (molar solubility)`,html,
+  hint:`K = K<sub>sp</sub> × K<sub>f</sub>. ICE: [${X.f}] = [${S.an}] = s and [${X.L}] = ${nf(L0,2)} − 2s, so K = s<sup>2</sup> / (${nf(L0,2)} − 2s)<sup>2</sup>. Both are perfect squares: take the square root.`,
+  why:`K = ${nf(S.ksp,2)} × ${nf(X.kf,2)} = ${nf(K,2)}<br>s / (${nf(L0,2)} − 2s) = √K = ${nf(r,3)} → s = <b>${nf(s,2)} M</b><br>(In pure water only ${nf(Math.sqrt(S.ksp),2)} M dissolves.)`,
+  slips:[[r*L0,'Keep the −2s: 2 ligands are used up for each formula unit that dissolves.'],[Math.sqrt(S.ksp),'That is the solubility in pure water. The ligand pulls Ag⁺ into the complex, so far more dissolves.']],chk:{t:'dissolve',a:S.a,kf:X.kf,L0,ans:s}}}
+const IDEAS15=[
+ {v:'ksp',p:'You add solid NaCl to a saturated solution of AgCl. What happens?',h:'Cl⁻ is a product of AgCl(s) ⇌ Ag⁺ + Cl⁻.',c:[
+  ['More solid AgCl forms; less stays dissolved',true,'Common-ion effect: extra Cl⁻ makes Q &gt; K<sub>sp</sub>, so the equilibrium shifts left and solid forms.'],
+  ['More AgCl dissolves',false,'Adding a product ion pushes the equilibrium left, toward the solid.'],
+  ['Nothing changes: NaCl is a different compound',false,'NaCl brings Cl⁻, an ion already in the AgCl equilibrium.'],
+  ['K<sub>sp</sub> gets smaller',false,'K<sub>sp</sub> only changes with temperature. The solubility drops; K<sub>sp</sub> does not.']]},
+ {v:'kspEx',p:'Which is more soluble in water (mol/L)? AgCl (K<sub>sp</sub> = 1.6 × 10⁻¹⁰) or Ag₂CrO₄ (K<sub>sp</sub> = 9.0 × 10⁻¹²)',h:'Different ion ratios: work out s for each before you compare.',c:[
+  ['Ag₂CrO₄ (about 1.3 × 10⁻⁴ M vs 1.3 × 10⁻⁵ M)',true,'AgCl: s = √K<sub>sp</sub> = 1.3 × 10⁻⁵ M. Ag₂CrO₄: 4s³ = K<sub>sp</sub>, s = 1.3 × 10⁻⁴ M. Compare K<sub>sp</sub> directly only for salts with the same ion ratio.'],
+  ['AgCl, because a larger K<sub>sp</sub> always means more soluble',false,'Comparing K<sub>sp</sub> only works for the same ion ratio. AgCl is 1:1, Ag₂CrO₄ is 2:1.'],
+  ['They are equally soluble',false,'Their molar solubilities differ by about 10 times.'],
+  ['You cannot tell without the temperature',false,'Both K<sub>sp</sub> values are at 25 °C, so you can compare.']]},
+ {v:'ksp',p:'Which solid dissolves <b>more</b> when you add strong acid?',h:'Acid removes basic anions (like OH⁻, F⁻, CO₃²⁻) by turning them into weak acids or water.',c:[
+  ['Mg(OH)₂',true,'H⁺ removes OH⁻ (forming water), so Mg(OH)₂ ⇌ Mg²⁺ + 2 OH⁻ shifts right and dissolves. That is how milk of magnesia neutralizes stomach acid.'],
+  ['AgCl',false,'Cl⁻ is the conjugate base of a strong acid; H⁺ does not remove it, so acid barely changes AgCl\'s solubility.'],
+  ['AgBr',false,'Br⁻ comes from a strong acid (HBr), so acid does not pull it away.'],
+  ['BaSO₄ and AgCl the same amount as in water',false,'Salts with basic anions (OH⁻, F⁻, CO₃²⁻) dissolve more in acid.']]},
+ {v:'kspEx',p:'Why does AgCl dissolve in aqueous ammonia (NH₃)?',h:'What does NH₃ do to free Ag⁺ ions?',c:[
+  ['NH₃ ties up Ag⁺ as Ag(NH₃)₂⁺, so more AgCl dissolves',true,'Coupled equilibria: AgCl(s) ⇌ Ag⁺ + Cl⁻ shifts right because the large K<sub>f</sub> keeps [Ag⁺] tiny, so Q &lt; K<sub>sp</sub> and more solid dissolves.'],
+  ['NH₃ acts as an acid and removes the Cl⁻ ions from solution',false,'NH₃ is a base, and Cl⁻ is not removed. NH₃ ties up Ag⁺.'],
+  ['NH₃ raises K<sub>sp</sub>',false,'K<sub>sp</sub> is fixed at a given temperature. NH₃ lowers [Ag⁺] instead.'],
+  ['The water in the ammonia solution dissolves it',false,'AgCl barely dissolves in plain water (K<sub>sp</sub> = 1.6 × 10⁻¹⁰).']]},
+ {v:'kspEx',p:'In Ag⁺ + 2 NH₃ ⇌ Ag(NH₃)₂⁺, which is the Lewis acid?',h:'A Lewis acid accepts an electron pair; a Lewis base donates one.',c:[
+  ['Ag⁺, because it accepts electron pairs from NH₃',true,'Each NH₃ donates its lone pair to Ag⁺: NH₃ is the Lewis base, Ag⁺ the Lewis acid.'],
+  ['NH₃, because it donates electron pairs to the silver ion',false,'Donating a pair makes NH₃ a Lewis <b>base</b>.'],
+  ['Ag(NH₃)₂⁺',false,'That is the product, the complex ion (a Lewis acid–base adduct).'],
+  ['Neither: no H⁺ is transferred',false,'Lewis acid–base reactions are about electron pairs, not H⁺.']]},
+ {v:'solMed',p:'Ba²⁺ is toxic, yet patients drink a BaSO₄ "milkshake" before an X-ray. Why is it safe?',h:'Compare how much Ba²⁺ actually dissolves.',c:[
+  ['Its K<sub>sp</sub> is tiny, so very little Ba²⁺ dissolves',true,'K<sub>sp</sub> ≈ 1 × 10⁻¹⁰, so s = √K<sub>sp</sub> ≈ 1 × 10⁻⁵ M: too little Ba²⁺ to harm the patient, but the solid still blocks X-rays.'],
+  ['Stomach acid makes BaSO₄ even less soluble than in water',false,'Sulfate is a very weak base, so acid has little effect; the safety comes from the tiny K<sub>sp</sub>.'],
+  ['Any barium salt would be safe to drink before an X-ray',false,'Soluble barium salts are poisonous. Even BaCO₃ is dangerous, because stomach acid removes CO₃²⁻ and dissolves it.'],
+  ['The X-ray removes the barium',false,'The solid passes through the gut; it is simply too insoluble to absorb.']]},
+ {v:'solMed',p:'Most kidney stones are calcium oxalate, CaC₂O₄. Why do doctors tell patients to drink a lot of water?',h:'Think about Q compared with K<sub>sp</sub>.',c:[
+  ['It dilutes the ions, keeping Q below K<sub>sp</sub>',true,'More water lowers [Ca²⁺] and [C₂O₄²⁻]: dilute urine has Q = [Ca²⁺][C₂O₄²⁻] &lt; K<sub>sp</sub>, so no new solid forms.'],
+  ['Extra water raises the K<sub>sp</sub> of calcium oxalate',false,'K<sub>sp</sub> depends only on temperature.'],
+  ['Water reacts with oxalate ions and destroys them',false,'The benefit is dilution: lower ion concentrations mean a lower Q.'],
+  ['Water adds a common ion',false,'Water adds no Ca²⁺ or C₂O₄²⁻; it dilutes them.']]},
+ {v:'ksp',p:'A solution has Q &lt; K<sub>sp</sub> for PbI₂. What does that tell you?',h:'Q &lt; K: which way does it go?',c:[
+  ['It is unsaturated: more PbI₂ could still dissolve',true,'Q &lt; K<sub>sp</sub> means fewer ions than at saturation, so no precipitate and more solid can dissolve.'],
+  ['A yellow PbI₂ precipitate will start to form',false,'That happens when Q &gt; K<sub>sp</sub>.'],
+  ['It is exactly saturated, with solid and ions balanced',false,'That is Q = K<sub>sp</sub>.'],
+  ['K<sub>sp</sub> will drop to match Q',false,'K<sub>sp</sub> is fixed at a given temperature; the amounts change instead.']]},
+ {v:'ksp',p:'Al(OH)₃ dissolves in strong acid <b>and</b> in excess strong base. What is it called?',h:'A substance that acts as both an acid and a base.',c:[
+  ['Amphoteric',true,'In acid it gives Al³⁺ + H₂O; in excess OH⁻ it forms the complex ion Al(OH)₄⁻.'],
+  ['A strong electrolyte',false,'Al(OH)₃ is barely soluble in water.'],
+  ['A common ion',false,'A common ion is an ion shared by two dissolved substances.'],
+  ['A Lewis base only',false,'It reacts with both acid and base: that is amphoteric.']]},
+ {v:'ksp',p:'Fluoride toothpaste turns some tooth enamel (hydroxyapatite, Ca₅(PO₄)₃OH) into fluorapatite, Ca₅(PO₄)₃F. Why does that help against decay?',h:'Acid from bacteria attacks basic anions.',c:[
+  ['Fluorapatite dissolves less in acid than hydroxyapatite',true,'OH⁻ is pulled out by acid (it forms water), so hydroxyapatite dissolves; F⁻ is a much weaker base, so fluorapatite holds up better.'],
+  ['F⁻ is a common ion that dissolves enamel faster',false,'Fluorapatite resists dissolving; it does not dissolve faster.'],
+  ['Fluoride kills all the bacteria that make acid in your mouth',false,'The main chemistry is a less soluble enamel.'],
+  ['Fluoride raises the K<sub>sp</sub> of the enamel',false,'A higher K<sub>sp</sub> would mean more soluble; fluorapatite has a smaller K<sub>sp</sub>.']]}];
 /* ============================== SKILL CHECK ============================== */
 const TOPICS={dyn:['Dynamic equilibrium and rates','ideas','basics'],kexpr:['Writing K expressions','ideas','kexpr'],kmag:['What the size of K means','ideas','kexpr'],
  conc:['Le Châtelier: adding or removing a substance','shift','lecAdd'],temp:['Le Châtelier: temperature','shift','lecT'],press:['Le Châtelier: volume, pressure and catalysts','shift','lecP'],
- apply:['Equilibrium in real life (medicine, industry)','shift','lecReal'],acid:['Acid–base equilibrium (Kₐ, strong vs. weak)','ideas','acid'],calc:['Calculating K and concentrations','calc','calc']};
+ apply:['Equilibrium in real life (medicine, industry)','shift','lecReal'],acid:['Acid–base equilibrium (Kₐ, strong vs. weak)','ideas','acid'],calc:['Calculating K and concentrations','calc','calc'],
+ /* CHEM 1B (OpenStax Ch 13 + 15) */
+ lec:["Le Châtelier's principle",'shift','lec'],qk:['Q vs K: which way will it go?','ice','kcalc'],kp:['Kp, Kc and combining K values','ice','krules'],ice:['ICE tables','ice','kcalc'],smallx:['Small-x shortcut and the 5% check','ice','calc'],
+ ksp:['Ksp and molar solubility','ksp','ksp'],common:['Common-ion effect','ksp','kspEx'],ppt:['Will a precipitate form? (Q vs Ksp)','ksp','ksp'],complex:['Complex ions (Kf) and coupled equilibria','ksp','kspEx']};
 const QUIZ_PLAN=['dyn','kexpr','kmag','acid','conc','temp','press','apply','calc','calc'];
+/* CHEM 1B Skill Check: 5 from Ch 13, then 5 from Ch 15 (each half shuffled) */
+const QUIZ_PLAN_1B=['kexpr','qk','kp','lec','ice','smallx','ksp','common','ppt','complex'];
+const planNow=()=>COURSE==='1B'?shuf(QUIZ_PLAN_1B.slice(0,5)).concat(shuf(QUIZ_PLAN_1B.slice(5))):shuf(QUIZ_PLAN.slice(0,2)).concat(shuf(QUIZ_PLAN.slice(2,8)),QUIZ_PLAN.slice(8));
 function topicQ(t){const sOf=types=>{for(let k=0;k<40;k++){const r=pick(RX),ss=stressesFor(r).filter(x=>types.includes(x.t));if(ss.length){const q=shiftDir(r,pick(ss));q.lab=null;return q}}};
  let q;switch(t){case'dyn':{const it=pick(IDEAS.slice(0,7));q=Math.random()<0.75?mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c,bank:'idea'}):graphQ();break}
   case'kexpr':q=Math.random()<0.5?buildQ(pick(RX)):kExprQ();break;case'acid':q=acidQ();break;case'kmag':q=kMagQ();break;case'conc':q=sOf(['add','rem']);break;case'temp':q=sOf(['heat','cool']);break;
-  case'press':q=sOf(['comp','exp','cat','addS']);break;case'apply':q=appQ();break;default:q=calcQ(Math.random()<0.55?'kc':'unknown')}
+  case'press':q=sOf(['comp','exp','cat','addS']);break;case'apply':q=appQ();break;
+  case'lec':q=sOf(['add','rem','heat','cool','comp','exp','cat']);break;case'qk':q=qkQ();break;case'kp':q=Math.random()<0.6?kpQ():kManQ();break;case'ice':q=iceFindK(false);break;
+  case'smallx':q=iceX(false,'x');break;case'ksp':q=Math.random()<0.5?kspFromSQ():sFromKspQ();break;case'common':q=commonIonQ();break;case'ppt':q=Math.random()<0.75?pptQ():selQ();break;
+  case'complex':q=Math.random()<0.5?complexQ():coupledQ();break;default:q=calcQ(Math.random()<0.55?'kc':'unknown')}
  q.topic=t;return q}
 const GEN={
  ride(){return Object.assign(mc(Object.assign(pickNew('ride',RIDE_Q)(),{bank:'ride'})),{lab:{kind:'park'}})},
@@ -1199,7 +1548,13 @@ const GEN={
  calc(){if(Math.random()<0.35){const id=pick(CALC_IDS),r=RX.find(x=>x.id===id),c=calcQ('kc',r);
    const b=buildQ(r,{topic:'calc',prompt:'<b>Step 1 of 2:</b> build the K<sub>c</sub> expression. Then you\'ll plug in the numbers.',html:c.html});b.then=c;return b}
   return calcQ()},
- quiz(){const Q=state.quiz;return topicQ(Q&&!Q.over?Q.plan[Q.i]:pick(QUIZ_PLAN))},
+ quiz(){const Q=state.quiz;return topicQ(Q&&!Q.over?Q.plan[Q.i]:pick(COURSE==='1B'?QUIZ_PLAN_1B:QUIZ_PLAN))},
+ /* CHEM 1B Ch 13: Q vs K, Kp, combining K, ICE tables (two-step: set up, then solve) */
+ ice(){const roll=Math.random(),idea=()=>{const it=pickNew('i13',IDEAS13);return Object.assign(mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c,bank:'idea13'}),{topic:'qk'})};
+  if(roll<0.17)return qkQ();if(roll<0.29)return kpQ();if(roll<0.38)return kManQ();if(roll<0.60)return iceFindK(Math.random()<0.6);if(roll<0.80)return iceX(Math.random()<0.65,'x');if(roll<0.90)return iceX(false,'sq');return idea()},
+ /* CHEM 1B Ch 15: Ksp, molar solubility, common ion, precipitation, complex ions */
+ ksp(){const roll=Math.random(),idea=()=>{const it=pickNew('i15',IDEAS15);return Object.assign(mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c,bank:'idea15'}),{topic:'ksp'})};
+  if(roll<0.10)return kspBuildQ();if(roll<0.24)return kspFromSQ();if(roll<0.38)return sFromKspQ();if(roll<0.52)return commonIonQ();if(roll<0.64)return pptQ();if(roll<0.71)return selQ();if(roll<0.79)return complexQ();if(roll<0.86)return coupledQ();return idea()},
  ideas(){const roll=Math.random();
   if(roll<0.28){const it=pickNew('ideas',IDEAS);return mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c,bank:'idea'})}
   if(roll<0.40)return kExprQ();if(roll<0.56)return buildQ(pick(RX));if(roll<0.66)return kMagQ();if(roll<0.71)return kRevQ();if(roll<0.78){const rk=pick(RX.filter(x=>x.dH!=null));return shiftK(rk,stressesFor(rk))}if(roll<0.92)return acidQ();return graphQ()}};
@@ -1319,38 +1674,41 @@ function graphQ(){const te=pick([20,30,40]),ticks=[0,10,20,30,40,50,60];const a0
 /* ============================== ENGINE (practice card) ============================== */
 let ui={};try{ui=JSON.parse(localStorage.getItem(GAME_KEY+'-ui')||'{}')}catch(e){}
 const saveUI=()=>{try{localStorage.setItem(GAME_KEY+'-ui',JSON.stringify(ui))}catch(e){}};
-const state={mode:MODES.some(m=>m.id===ui.mode)?ui.mode:MODES[0].id,labSys:null,q:null,sel:null,done:false,correct:0,streak:0,assist:0,taskOk:true,taskAt:0,logged:false};
+/* course: ?course=1B (Study Hub 1B links) or a 1B-only ?mode= link sets it and is remembered; otherwise the saved choice */
+{const P=new URLSearchParams(location.search),c=(P.get('course')||'').toUpperCase(),m=P.get('mode');
+ if(COURSES[c]){COURSE=c;ui.course=c;saveUI()}else if(MODES.some(x=>x.id===m&&x.c&&x.c.length===1)){COURSE=MODES.find(x=>x.id===m).c[0]}else if(COURSES[ui.course])COURSE=ui.course}
+const state={mode:modesNow().some(m=>m.id===ui.mode)?ui.mode:modesNow()[0].id,labSys:null,q:null,sel:null,done:false,correct:0,streak:0,assist:0,taskOk:true,taskAt:0,logged:false};
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(window.ddParty&&ddParty.celebrate())return;/* shared celebrations (games/brand/party.v1.js) */const c=['#ff7d73','#70b7e8','#8fd8c8','#f7c968','#b9a3e6'];for(let i=0;i<50;i++){const p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'vw';p.style.background=c[i%5];p.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),3600)}}
 const JK=GAME_KEY+'-journey',jBlank=()=>({xp:0,correct:0,best:0,modes:{},badges:{}});let J=jBlank();try{J=Object.assign(jBlank(),JSON.parse(localStorage.getItem(JK)||'{}'))}catch(e){}
 const BADGES=[['first','🌱 First Answer','Answer a question',j=>j.correct>=1],['ten','🔟 Ten Correct','10 on your own',j=>j.correct>=10],['fifty','🏅 Fifty Correct','50 on your own',j=>j.correct>=50],
  ['s5','🔥 Hot Streak','5 in a row',j=>j.best>=5],['s10','⚡ On Fire','10 in a row',j=>j.best>=10],
- ['ride','🎢 Ride Operator','5 in Ride Line',j=>(j.modes.ride||0)>=5],['lab','🔬 Lab Scientist','5 in Particle Lab',j=>(j.modes.lab||0)>=5],['shift','↔️ Le Châtelier Pro','10 in Shift It!',j=>(j.modes.shift||0)>=10],['ideas','🧠 Big Thinker','10 in Big Ideas',j=>(j.modes.ideas||0)>=10],
- ['calc','🧮 K Calculator','5 in Calculate K',j=>(j.modes.calc||0)>=5],['quiz','🎯 Skill Check Star','8+ on a Skill Check',j=>(j.bestQuiz||0)>=8],
- ['all','🧭 Explorer','Every mode',j=>MODES.every(m=>j.modes[m.id])]];
+ ['ride','🎢 Ride Operator','5 in Ride Line',j=>(j.modes.ride||0)>=5,'3A'],['lab','🔬 Lab Scientist','5 in Particle Lab',j=>(j.modes.lab||0)>=5],['shift','↔️ Le Châtelier Pro','10 in Shift It!',j=>(j.modes.shift||0)>=10],['ideas','🧠 Big Thinker','10 in Big Ideas',j=>(j.modes.ideas||0)>=10],
+ ['calc','🧮 K Calculator','5 in Calculate K',j=>(j.modes.calc||0)>=5],['ice','🧊 ICE Breaker','5 in K, Q & ICE',j=>(j.modes.ice||0)>=5,'1B',1],['ksp','🧂 Solubility Pro','5 in Solubility & Ksp',j=>(j.modes.ksp||0)>=5,'1B',1],['quiz','🎯 Skill Check Star','8+ on a Skill Check',j=>(j.bestQuiz||0)>=8],
+ ['all','🧭 Explorer','Every mode',j=>modesNow().every(m=>j.modes[m.id])]];
 function renderJ(){const l=Math.floor(J.xp/100)+1,i=J.xp%100;$('jChip').textContent=`Level ${l} • ${J.xp} XP`;$('lvl').textContent='Level '+l;$('xpFill').style.width=i+'%';$('xpTxt').textContent=i+' / 100 XP';
- $('badges').innerHTML=BADGES.map(([id,t,d])=>`<div class="bdg ${J.badges[id]?'got':''}"><img src="assets/ach-${id}.webp" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${t.split(' ')[0]}',style:'font-size:30px;text-align:center'}))"><span><b>${t}</b>${d}</span></div>`).join('')}
+ $('badges').innerHTML=BADGES.filter(b=>!b[4]||b[4]===COURSE).map(([id,t,d,,,noArt])=>`<div class="bdg ${J.badges[id]?'got':''}">${noArt?`<span style="font-size:30px;text-align:center" aria-hidden="true">${t.split(' ')[0]}</span>`:`<img src="assets/ach-${id}.webp" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${t.split(' ')[0]}',style:'font-size:30px;text-align:center'}))">`}<span><b>${t}</b>${d}</span></div>`).join('')}
 function award(assisted){const before=Math.floor(J.xp/100);if(assisted)J.xp+=2;else{J.xp+=10+Math.min(state.streak,5)*2;J.correct++;J.best=Math.max(J.best,state.streak);J.modes[state.mode]=(J.modes[state.mode]||0)+1}
  BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}});if(Math.floor(J.xp/100)>before)toast('Level up!');try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}renderJ()}
 function stats(){[['nCorrect',state.correct],['nStreak',state.streak],['nAssist',state.assist]].forEach(([id,v])=>{const e=$(id);if(e.textContent!==String(v)){e.textContent=v;const p=e.parentElement;p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}})}
 /* Bottom "next" button: appears once a question is finished, so students don't scroll back up past the lab. Mirrors the top button's label. */
 function showNext(on){const b=$('nextBottom');if(!b)return;b.classList.toggle('hidden',!on);if(on)b.textContent=$('newBtn').textContent}
 function fb(k,h){$('fb').className='fb '+k;$('fb').innerHTML=h}
-function log(ok,shown){if(state.logged)return;state.logged=true;try{if(!window.ddTrack)return;const q=state.q||{},ev={game:'equilibrium',course:'3A',mode:MODES.find(m=>m.id===state.mode).title,topic:q.topic||q.video||'',correct:!!ok};
+function log(ok,shown){if(state.logged)return;state.logged=true;try{if(!window.ddTrack)return;const q=state.q||{},ev={game:'equilibrium',course:COURSE,mode:MODES.find(m=>m.id===state.mode).title,topic:q.topic||q.video||'',correct:!!ok};
  /* question code: fixed-bank multiple choice sends the stored choice order (pick = first choice picked); everything else sends its template with 0 right · 1 wrong · 2 sig figs only · 3 answer shown */
  try{if(q.mcA){ev.item=q.mcA.item;ev.key=q.mcA.key;ev.ver=q.mcA.ver;const i=shown?-1:q.mcA.choices.indexOf(state.sel);if(i>=0)ev.pick=i}
   else if(q.item){ev.item=q.item;ev.key=0;ev.ver='out1';ev.pick=q.sfSlip?2:shown?3:ok?0:1}}catch(e){}
  ddTrack(ev)}catch(e){}}
 /* Start-here path for first-timers (Ride Line → Particle Lab → Skill Check) and a welcome-back line for returning students */
-const START=[['ride','🎢 Ride Line'],['lab','🔬 Particle Lab'],['quiz','🎯 Skill Check']];
-function renderStart(){const box=$('startHere');if(!box)return;const tried=J.tried||{},done=START.every(([m])=>tried[m]);let h='';
+const START_BY={'3A':[['ride','🎢 Ride Line'],['lab','🔬 Particle Lab'],['quiz','🎯 Skill Check']],'1B':[['ice','🧊 K, Q & ICE'],['ksp','🧂 Solubility & Ksp'],['quiz','🎯 Skill Check']]};
+function renderStart(){const box=$('startHere');if(!box)return;const START=START_BY[COURSE],tried=J.tried||{},done=START.every(([m])=>tried[m]);let h='';
  if(J.lastQuiz){const L=J.lastQuiz,miss=(L.miss||[]).filter(t=>TOPICS[t]).slice(0,2);
   h+=`<p class="welcome">👋 Welcome back! Last Skill Check: <b>${L.score} / ${L.n}</b>.${miss.length?` Practice next: ${miss.map(t=>`<button type="button" class="linkbtn" data-goto="${TOPICS[t][1]}">${TOPICS[t][0]}</button>`).join(' · ')}`:' Nice work: try another to keep it sharp.'}</p>`}
  if(!done&&!ui.hideStart)h+=`<div class="start" role="group" aria-label="Suggested order"><b class="t">New here? Try these in order:</b>${START.map(([m,l],i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':''}<button type="button" class="step ${tried[m]?'done':''}" data-goto="${m}">${tried[m]?'✅':(i+1)+'.'} ${l}</button>`).join('')}<button type="button" class="linkbtn hide" id="hideStart">Hide</button></div>`;
  box.innerHTML=h;
  box.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.goto;ui.mode=state.mode;saveUI();buildModes();next();$('practice').scrollIntoView({block:'start'})});
  const hs=$('hideStart');if(hs)hs.onclick=()=>{ui.hideStart=1;saveUI();renderStart()}}
-function buildModes(){$('modes').innerHTML=MODES.map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}">${m.noArt?`<span class="ic">${m.icon}</span>`:`<span class="ic art"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span>`}<b>${m.title}</b><small>${m.short}</small></button>`).join('');
+function buildModes(){$('modes').innerHTML=modesNow().map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}">${m.noArt?`<span class="ic">${m.icon}</span>`:`<span class="ic art"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span>`}<b>${m.title}</b><small>${m.short}</small></button>`).join('');
  $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.mode=state.mode;saveUI();buildModes();next()})}
 /* the lab element persists between questions of the same kind/system so students can keep experimenting */
 const labHost=document.createElement('div');let mounted=null;
@@ -1361,13 +1719,13 @@ function taskEvent(ev){const t=state.q&&state.q.task;if(!t||state.taskOk||state.
 function tickTask(){const t=state.q.task,el=$('taskBox');if(!el)return;{const now=performance.now(),last=tickTask.last||now;tickTask.last=now;if(SPEED.f()===0)state.taskAt+=now-last;else if(SPEED.f()<1)state.taskAt+=(now-last)*(1-SPEED.f())*0.5}const wait=t.need==='watch'?t.sec*1000:2500,left=Math.max(0,wait-(performance.now()-state.taskAt));
  if(left<=0){state.taskOk=true;labHost.querySelectorAll('.pulse').forEach(x=>x.classList.remove('pulse'));el.className='task done';el.innerHTML='✅ Done! Now answer below.';['checkBtn'].forEach(id=>$(id).disabled=false);return}
  const tt=SPEED.f()===0?'⏸ Paused: tap ▶ 1× (or 🐢 ¼×) to play again':`⏳ Watch… ${Math.ceil(left/1000)} s`;if(el.textContent!==tt)el.textContent=tt;clearTimeout(tickTask.t);tickTask.t=setTimeout(tickTask,250)}
-function startQuiz(){state.quiz={plan:shuf(QUIZ_PLAN.slice(0,2)).concat(shuf(QUIZ_PLAN.slice(2,8)),QUIZ_PLAN.slice(8)),i:0,res:[],over:false}}
+function startQuiz(){state.quiz={plan:planNow(),i:0,res:[],over:false}}
 function quizSummary(){const Q=state.quiz,n=Q.res.filter(r=>r.ok).length;Q.over=true;if(window.ddParty&&n>=Math.ceil(Q.res.length*.8))ddParty.celebrate({big:true});/* finished a Skill Check: big celebration (party.v1.js) */J.tried=J.tried||{};J.tried.quiz=1;J.lastQuiz={score:n,n:Q.res.length,miss:[...new Set(Q.res.filter(r=>!r.ok).map(r=>r.topic))]};J.bestQuiz=Math.max(J.bestQuiz||0,n);try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}
  BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}});renderJ();
  const miss={};Q.res.forEach(r=>{if(!r.ok)miss[r.topic]=(miss[r.topic]||0)+1});
  const rows=Object.keys(TOPICS).filter(t=>Q.res.some(r=>r.topic===t)).map(t=>{const R=Q.res.filter(r=>r.topic===t),k=R.filter(r=>r.ok).length;return `<tr><td>${k===R.length?'✅':'❌'}</td><td>${TOPICS[t][0]}</td><td>${k} / ${R.length}</td></tr>`}).join('');
  const plan=Object.keys(miss).map(t=>`<div class="item"><b>📌 ${TOPICS[t][0]}</b><br><button type="button" class="btn hint" data-go="${t}">Practice this</button><button type="button" class="btn show" data-vid="${t}">🎥 Watch Dr. Dan</button></div>`).join('');
- const msg=n>=9?'🌟 Excellent! You are ready.':n>=7?'👍 Solid. Review the topics below.':n>=5?'📚 Getting there. Practice the topics below, then try again.':'🧭 Start with the topics below; the 🎢 Ride Line and 🔬 Particle Lab help a lot.';
+ const msg=n>=9?'🌟 Excellent! You are ready.':n>=7?'👍 Solid. Review the topics below.':n>=5?'📚 Getting there. Practice the topics below, then try again.':COURSE==='1B'?'🧭 Start with the topics below: each one opens the right mode.':'🧭 Start with the topics below; the 🎢 Ride Line and 🔬 Particle Lab help a lot.';
  $('qArea').innerHTML=`<div class="qsum"><p class="prompt">Skill Check complete</p><div class="big">${n} / ${Q.res.length}</div><p>${msg}</p><table>${rows}</table>
   <h3 style="margin:14px 0 4px">Your study plan</h3>${plan?`<div class="plan">${plan}</div>`:'<p>Nothing to review: every topic was right. Try another Skill Check to be sure!</p>'}
   <button type="button" class="btn check" id="againBtn" style="margin-top:14px">🎯 Start a new Skill Check</button></div>`;
@@ -1410,15 +1768,16 @@ function finish(revealed,quizWrong){state.done=true;J.tried=J.tried||{};if(!J.tr
   /* Skill Check miss: keep the student's own build on screen, mark each wrong row red and say why, then show the right expression below */
   if(quizWrong){const errs=kbErrors(q);$('kb').querySelectorAll('.kbrow').forEach((r,i)=>{const bad=errs.some(([j])=>j===i);r.classList.toggle('bad',bad);r.classList.toggle('ok',!bad)});
    buildWhy=errs.length?`<br><b>What to fix in your expression:</b><ul class="why">${errs.map(([,m])=>`<li>${m}</li>`).join('')}</ul>`:''}
-  else if(revealed){q.rows.forEach((x,i)=>{q.st[i]={p:x.want,e:x.want==='out'?1:x.coef}});kbSync(q);$('kb').querySelectorAll('.kbrow').forEach(r=>r.classList.add('ok'))}
-  /* two-step: a correct build continues to the plug-in step (no point yet) */
-  if(q.then&&!revealed&&!quizWrong){const n=q.then;n.qi=q.qi;n.topic=n.topic||q.topic;state.q=n;state.done=false;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=false);
-   const div=document.createElement('div');div.innerHTML=`<p class="prompt"><b>Step 2 of 2:</b> ${n.prompt.replace('These are the <b>equilibrium</b> concentrations. ','')}</p>`+numHTML(n);$('qArea').appendChild(div);wireIns();
-   fb('good','✅ Expression right! '+q.why+'<br>Now plug in the concentrations ↓');$('hintBox').className='hintbox';$('numIn').focus({preventScroll:true});video();return}}
+  else if(revealed){q.rows.forEach((x,i)=>{q.st[i]={p:x.want,e:x.want==='out'?1:x.coef}});kbSync(q);$('kb').querySelectorAll('.kbrow').forEach(r=>r.classList.add('ok'))}}
+ /* two-step: a correct step 1 (build-K, or an ICE set-up choice) continues to the typed step 2 (no point yet) */
+ if(q.then&&!revealed&&!quizWrong){const n=q.then;n.qi=q.qi;n.topic=n.topic||q.topic;state.q=n;state.done=false;state.logged=false;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=false);
+  if(q.type==='mc')$('qArea').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options&&q.options[+b.dataset.i]===q.answer)b.classList.add('right')});
+  const div=document.createElement('div');div.innerHTML=`<p class="prompt"><b>Step 2 of 2:</b> ${n.prompt.replace('These are the <b>equilibrium</b> concentrations. ','').replace('<b>Step 2 of 2:</b> ','')}</p>`+(n.stepHtml?`<div class="qbox">${n.stepHtml}</div>`:'')+numHTML(n);$('qArea').appendChild(div);wireIns();
+  fb('good',(q.thenMsg||'✅ Expression right! ')+q.why+'<br>'+(q.thenNext||'Now plug in the concentrations ↓'));$('hintBox').className='hintbox';$('numIn').focus({preventScroll:true});video();return}
  const ansTxt=q.type==='num'?`${nf(q.answer,q.sf)}${q.unit?' '+q.unit:''}`:q.type==='build'?kExpr(q.r):q.answer;
- if(quizWrong){$('qArea').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options[+b.dataset.i]===q.answer)b.classList.add('right')});state.streak=0;log(false);stats();
+ if(quizWrong){$('qArea').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options&&q.options[+b.dataset.i]===q.answer)b.classList.add('right')});state.streak=0;log(false);stats();
   showNext(true);fb('bad',q.type==='build'?`❌ Not this time.${buildWhy}<b>The right expression:</b> ${q.why}`:`❌ Not this time. The answer is <b>${ansTxt}</b>.<br>${q.why}${q.type==='mc'?whyList(q):''}`);return}
- $('qArea').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options[+b.dataset.i]===q.answer)b.classList.add('right')});
+ $('qArea').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options&&q.options[+b.dataset.i]===q.answer)b.classList.add('right')});
  let demo='';if(q.lab&&q.lab.demo){Lab.apply(q.lab.demo);demo=`<br>🔬 <b>Watch the lab above:</b> we just made that change. See the balance beam tip, then level off.`}
  if(revealed){state.assist++;state.streak=0;log(false,1);fb('good',`👀 <b>${ansTxt}</b><br>${q.why}${demo}${q.type==='mc'?whyList(q):''}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
  else{state.correct++;state.streak++;log(true);confetti();fb('good','✅ Correct! '+q.why+demo+(q.type==='mc'?whyList(q):''));award(false)}stats();
@@ -1427,7 +1786,7 @@ function checkNum(q){const raw=$('numIn').value.trim();if(!raw)return fb('bad','
  if(NUM.decimalComma(raw))return fb('bad','Use a period for decimals (type 1.5, not 1,5). Commas only for thousands, like 1,200.');
  const v=NUM.parseValue(raw);if(!isFinite(v))return fb('bad','Type one number, like 54.1 or 2.9E-32.');
  const close=(a,b)=>Math.abs(a-b)<=Math.abs(b)*0.012+1e-300,target=Number(q.answer.toPrecision(q.sf));
- if(close(v,q.answer)||close(v,target)){if(NUM.sfCount(raw)!==q.sf){q.sfSlip=1;return fb('bad',`✏️ Your math is right! Now round to <b>${q.sf} significant figure${q.sf>1?'s':''}</b>. (Trailing zeros only count with a decimal point; use E notation if needed, like 1.20E3.)`)}return finish(false)}
+ if(close(v,q.answer)||close(v,target)||(q.alts||[]).some(a=>close(v,a)||close(v,Number(a.toPrecision(q.sf))))){if(NUM.sfCount(raw)!==q.sf){q.sfSlip=1;return fb('bad',`✏️ Your math is right! Now round to <b>${q.sf} significant figure${q.sf>1?'s':''}</b>. (Trailing zeros only count with a decimal point; use E notation if needed, like 1.20E3.)`)}return finish(false)}
  const slip=(q.slips||[]).find(([x])=>isFinite(x)&&close(v,x)&&!close(x,q.answer));
  if(state.mode==='quiz')return finish(false,true);
  state.streak=0;log(false);stats();return fb('bad',`🔎 Not quite. ${slip?slip[1]+' ':''}<br>💡 ${q.hint}`)}
@@ -1452,9 +1811,18 @@ function video(){const v=VIDEO_FOR[state.q?.video];const src=v?`https://www.yout
  $('player').dataset.want=src;if($('videoPanel').open&&$('player').src!==src)$('player').src=src}
 function openVideo(){$('videoPanel').open=true;$('player').src=$('player').dataset.want;$('videoPanel').scrollIntoView({behavior:'smooth',block:'center'})}
 $('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').src)$('player').src=$('player').dataset.want});
-$('refBody').innerHTML=REFERENCE.map(([t,d])=>`<div class="refcard"><b>${t}</b><div>${d}</div></div>`).join('');
+function renderRef(){$('refBody').innerHTML=(COURSE==='1B'?REFERENCE.slice(0,4).concat(REFERENCE_1B,REFERENCE.slice(4,6)):REFERENCE).map(([t,d])=>`<div class="refcard"><b>${t}</b><div>${d}</div></div>`).join('')}
+/* course switch (CHEM 3A / CHEM 1B): changes the mode cards, start path, reference cards, badges and Skill Check */
+function renderCourse(){const name=COURSES[COURSE];$('courseBadge').textContent='⚖️ Equilibrium • ItsDrDan • '+name;document.title='Equilibrium Park! • ItsDrDan • '+name;
+ $('courseSw').querySelectorAll('[data-course]').forEach(b=>{const on=b.dataset.course===COURSE;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});renderRef()}
+$('courseSw').querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>{if(b.dataset.course===COURSE)return;COURSE=b.dataset.course;ui.course=COURSE;
+ if(!modesNow().some(m=>m.id===state.mode))state.mode=modesNow()[0].id;ui.mode=state.mode;saveUI();state.quiz=null;renderCourse();buildModes();renderStart();renderJ();next();
+ toast(COURSES[COURSE]+(COURSE==='1B'?': 🧊 K, Q & ICE and 🧂 Solubility & Ksp added':''))});
+renderCourse();
 /* Check shows the feedback without pushing the question off the top (ddView: embed.js, also inside Canvas) */
-function checkShow(){const n=$('qArea').children.length;check();/* a step 2 just added has already been brought up */if(window.ddView&&$('fb').innerHTML&&$('qArea').children.length===n)ddView.reveal($('fb'),{keep:$('qArea').querySelector('.prompt')||$('practice')})}
+function checkShow(){const n=$('qArea').children.length;check();if(!window.ddView||!$('fb').innerHTML)return;
+ /* a step 2 was just added: keep its prompt on screen and bring up the feedback below it */
+ const added=$('qArea').children.length!==n;ddView.reveal($('fb'),{keep:added?$('qArea').lastElementChild:($('qArea').querySelector('.prompt')||$('practice'))})}
 $('checkBtn').onclick=checkShow;$('hintBtn').onclick=hint;$('showBtn').onclick=()=>{if(!state.done){if(!state.taskOk){state.taskOk=true}finish(true);if(window.ddView)ddView.reveal($('fb'),{keep:$('qArea').querySelector('.prompt')||$('practice')})}};/* Jump (not smooth-scroll) to the new question once it has drawn: iOS Safari cancels a smooth scroll while the lab rebuilds the page. */
 $('nextBottom').onclick=()=>{$('newBtn').click();
  if(window.ddView){ddView.toQuestion($('qArea'),{behavior:'auto'});if(!ddView.inCanvas())setTimeout(()=>ddView.toQuestion($('qArea'),{behavior:'auto'}),250);setTimeout(()=>{const f=$('qArea').querySelector('.opt,#numIn,.kbrow button,.chip');if(f)f.focus({preventScroll:true})},300);return}/* shared helper, in the tap: also moves Canvas on iPhone */
@@ -1478,10 +1846,10 @@ function audit(n=300){const bad=[],note=m=>{if(bad.length<40)bad.push(m)};
   if(q.options.filter(o=>o!==q.answer).some(o=>!q.whys[o]))note(m.id+': missing wrong reason: '+q.prompt.slice(0,60)+' / '+q.options.filter(o=>!q.whys[o]).join(' | '));
   if(q.lab&&q.lab.kind==='eq'&&!SYS[q.lab.sys])note(m.id+': bad sim '+q.lab.sys)}}
  return bad.length?bad:'OK · '+MODES.length+' modes × '+n}
-/* Deep links (v1.1): ?mode=ride|lab|shift|ideas opens that mode; &sys=no2|hi|fescn|hb picks the Particle Lab reaction.
+/* Deep links (v1.1): ?mode=ride|lab|shift|ideas|calc|ice|ksp|quiz opens that mode; &sys=no2|hi|fescn|hb picks the Particle Lab reaction; ?course=1B picks CHEM 1B (v6).
    Used by the CHEM 3A textbook's Explore It boxes. A link sets the mode for this visit only (the saved choice is not changed). */
 (()=>{const P=new URLSearchParams(location.search),m=P.get('mode'),y=P.get('sys');
- if(MODES.some(x=>x.id===m))state.mode=m;
+ if(modesNow().some(x=>x.id===m))state.mode=m;
  if(LAB_SYS.some(([k])=>k===y)){state.labSys=y;if(!m)state.mode='lab'}
  if(m||y)addEventListener('load',()=>setTimeout(()=>{const e=$('modes');if(e)scrollTo(0,e.getBoundingClientRect().top+scrollY-8)},150))})();
 /* The shared Feedback pill (brand/feedback.js) is fixed bottom-right; on phones it covered Show Answer. Hide it while the answer buttons are on screen. */
@@ -1491,7 +1859,9 @@ buildModes();renderJ();renderStart();next();
 /* first-time tour (games/brand/tour.v2.js): once per device for a new student; never over a deep link (textbook boxes); 🧭 Tour replays it */
 if(window.ddTour)ddTour.init({id:'equilibrium',button:'#tourSlot',isNew:()=>!J.xp&&!J.tried,auto:()=>{const P=new URLSearchParams(location.search);return !P.get('mode')&&!P.get('sys')},steps:[
  ['#startHere .start','New here? Do these three in order. Each one gets a ✅ once you try it.'],
+ ['#courseSw','Pick your course. <b>CHEM 1B</b> adds 🧊 <b>K, Q &amp; ICE</b> (Q vs K, K<sub>p</sub>, ICE tables, small x) and 🧂 <b>Solubility &amp; Ksp</b> (common ion, precipitates, complex ions).'],
  ['#modes','All the modes. Tap one to switch any time. Your progress saves on this device.'],
+ ['.icet','An <b>ICE table</b>: <b>I</b>nitial, <b>C</b>hange, <b>E</b>quilibrium. Many ICE questions have 2 steps: set it up first, then do the math.'],
  ['#taskBox','This box says <b>👉 what to do in the lab</b>. It turns green ✅ once you have done it. Then answer below.'],
  ['#labBox .spdgrp','The live lab starts here. Use <b>Speed</b> to slow it down (🐢 ¼×) or pause it (⏸) and watch closely.'],
  ['.btnrow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point.'],
@@ -1503,7 +1873,9 @@ if(window.ddTour)ddTour.init({id:'equilibrium',button:'#tourSlot',isNew:()=>!J.x
 const CGP_FILL={
  'shift.dir':['The reaction stops until the stress is removed','At equilibrium both directions keep running. After a stress the system shifts until it reaches a new equilibrium; it never stops.'],
  'shift.amt':['It drops to zero','The system shifts to a new equilibrium where every species is still present. Amounts change, but none drops to zero.'],
- 'k.change':['K flips to 1/K','1/K is K for the reverse reaction. A stress on the same reaction never flips K.']};
+ 'k.change':['K flips to 1/K','1/K is K for the reverse reaction. A stress on the same reaction never flips K.'],
+ 'qk.dir':['It stops: Q and K must be equal before anything happens','A mixture that is not at equilibrium reacts until Q = K; it never just stops.'],
+ 'ksp.sel':['Neither one: mixed ions never precipitate','Each solid forms as soon as its Q passes its K<sub>sp</sub>.']};
 function cgpConv(q){const pr=q.prompt+(q.html?`<div class="qbox">${q.html}</div>`:'');let wr=[],x=[];
  if(q.type==='mc'){shuf(q.options.filter(o=>o!==q.answer)).forEach(o=>{wr.push(o);x.push(q.whys[o]||'')});
   if(wr.length===2){const f=Object.entries(CGP_FILL).find(([k])=>(q.item||'').startsWith(k));if(!f)return null;wr.push(f[1][0]);x.push(f[1][1])}}
@@ -1513,8 +1885,8 @@ function cgpConv(q){const pr=q.prompt+(q.html?`<div class="qbox">${q.html}</div>
   return wr.length<3?null:{q:pr,c:[right,...wr.slice(0,3)],x:['',...x.slice(0,3)],h:q.hint||'',w:q.why||''}}
  else return null;
  if(wr.length<3)return null;return {q:pr,c:[q.answer,...wr.slice(0,3)],x:['',...x.slice(0,3)],h:q.hint||'',w:q.why||q.whys[q.answer]||''}}
-function cgpMake(n){const plan=n>=10?shuf(QUIZ_PLAN.slice(0,2)).concat(shuf(QUIZ_PLAN.slice(2,8)),QUIZ_PLAN.slice(8)):shuf(['dyn','kexpr','kmag','acid','conc','temp','press','apply','calc']).slice(0,n);
+function cgpMake(n){const plan=n>=10?planNow():shuf([...new Set(COURSE==='1B'?QUIZ_PLAN_1B:QUIZ_PLAN)]).slice(0,n);
  const out=[],seen=new Set();plan.forEach(t=>{for(let k=0;k<25;k++){let q;try{q=topicQ(t)}catch(e){continue}if(!q||q.task||q.lab||q.then||q.type==='build')continue;const c=cgpConv(q);if(!c||seen.has(c.q+c.c[0]))continue;seen.add(c.q+c.c[0]);c.t=(TOPICS[t]||[t])[0];out.push(c);break}});return out}
-addEventListener('DOMContentLoaded',()=>{if(window.CGPresent)CGPresent.init({src:'Equilibrium Park',icon:'🎢',course:'3A',make:cgpMake,hostIn:'#qArea'})});
+addEventListener('DOMContentLoaded',()=>{if(window.CGPresent)CGPresent.init({src:'Equilibrium Park',icon:'🎢',course:COURSE,make:cgpMake,hostIn:'#qArea'})});
 </script>
 </body></html>
