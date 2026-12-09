@@ -1062,11 +1062,11 @@ function qkQ(){for(let t=0;t<80;t++){const r=rxOf(pick(QK_IDS)),all=[...r.L,...r
   const roll=Math.random(),ans=roll<0.42?'R':roll<0.84?'L':'0',K=Number((ans==='0'?Q:ans==='R'?Q*rnd(5,40):Q/rnd(5,40)).toPrecision(3));
   const rel=ans==='R'?'&lt;':ans==='L'?'&gt;':'=',qTxt=`Q = ${frac(valTerms(r.R,c,sfs),valTerms(r.L,c,sfs))} = ${nf(Q,3)}`;
   const right={R:'Q is smaller than K: there are not enough products yet, so the forward reaction runs until Q rises to K.',L:'Q is larger than K: there are too many products, so the reverse reaction runs until Q falls to K.','0':'Q equals K (to 3 sig figs): the forward and reverse rates are already equal, so there is no net change.'};
-  const wrong=d=>`Compare the numbers: Q = ${nf(Q,3)} ${rel} K = ${nf(K,3)}. ${d==='R'?'Q &lt; K would mean too few products.':d==='L'?'Q &gt; K would mean too many products.':'Q = K only when the mixture is already at equilibrium.'}`;
+  const cmp=ans==='0'?`Q = ${nf(Q,3)} and K = ${nf(K,3)} are the same`:`Q = ${nf(Q,3)} ${rel} K = ${nf(K,3)}`,wrong=d=>`Compare the numbers: ${cmp}. ${d==='R'?'Q &lt; K would mean too few products.':d==='L'?'Q &gt; K would mean too many products.':'Q = K only when the mixture is already at equilibrium.'}`;
   const q=mc({video:'kcalc',keepOrder:true,prompt:`K<sub>c</sub> = <b>${nf(K,3)}</b>. At one moment the mixture has the concentrations below. Which way does the reaction go?`,
    html:rxHTML(r,false,false)+`<div class="givens">${all.map(e=>`<span>[${e[1]}] = ${nf(c[e[1]],sfs[e[1]])} M</span>`).join('')}</div>`,
    hint:`Calculate Q exactly like K (products over reactants, coefficients as exponents${all.length<r.L.length+r.R.length?', solids and liquids left out':''}) but with these concentrations. Then compare Q with K (round Q to 3 sig figs, like K).`,
-   why:`${qTxt} ${rel} K = ${nf(K,3)}. ${right[ans]}`,
+   why:`${qTxt}${ans==='0'?`, the same as K = ${nf(K,3)}`:` ${rel} K = ${nf(K,3)}`}. ${right[ans]}`,
    choices:['R','L','0'].map(d=>[QK_TXT[d],d===ans,d===ans?right[d]:wrong(d)]),bank:'qk',slug:'qk '+r.id});
   return Object.assign(q,{item:'qk.dir',topic:'qk',chk:{t:'qk',rid:r.id,c,K,ans}})}}
 /* ---------- Kp and Kc ---------- */
