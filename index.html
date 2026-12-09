@@ -22,7 +22,7 @@ details.howto>summary::-webkit-details-marker{display:none}
 details.howto>summary:after{content:"Tap to open ▾";font-size:13px;color:#fff;background:#4a6fc4;padding:5px 12px;border-radius:999px}
 details.howto[open]>summary:after{content:"Hide ▴";background:none;color:#4a6fc4}
 details.howto ul{margin:0 18px 14px;padding-left:22px;line-height:1.6}
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}.modes>.dd-group{grid-column:1/-1;margin:6px 0 0}.modes>.dd-group:first-child{margin-top:0}#practice.quizmode #newBtn{display:none}
 .mode{cursor:pointer;text-align:left;border:2px solid var(--ma);border-bottom-width:5px;border-radius:16px;background:linear-gradient(145deg,#ffffffa6,var(--mb));padding:10px 12px;display:grid;grid-template-columns:52px 1fr;column-gap:10px;align-items:center;min-height:64px;box-shadow:0 4px 12px #2634400d;transition:transform .15s,box-shadow .15s}
 .mode:hover{transform:translateY(-3px);box-shadow:0 10px 20px #26344018}
 .mode.on{outline:3px solid var(--ma);outline-offset:3px}
@@ -190,11 +190,13 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 <div class="logo" aria-hidden="true"><img src="assets/logo.webp" alt="" width="104" height="104" style="width:100%;height:auto;display:block"></div>
 </header>
 <main id="main">
-<div class="howto-row"><details class="howto"><summary>📘 How to use this game</summary><ul>
+<ol class="dd-steps" aria-label="How to play"><li><i>1</i><span>Pick a mode</span></li><li><i>2</i><span>Answer, then <b>Check</b></span></li><li><i>3</i><span>Stuck? <b>💡 Hint</b></span></li></ol>
+<div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul>
+ <li>The modes go in order: <b>Learn → Practice → Test yourself</b>.</li>
  <li><b>Start with 🎢 Ride Line</b> to see equilibrium as a theme-park line, then try the 🔬 Particle Lab.</li>
  <li>Gold boxes say <b>👉 what to do in the lab</b>. Do it, watch, then answer.</li><li>In the labs, particles bounce like billiard balls. A colored ring means that hit was a reaction; most hits just bounce.</li>
  <li><b>CHEM 1B?</b> Tap <b>CHEM 1B</b> under “Your course” for 🧊 <b>K, Q &amp; ICE</b> (Ch 13), 📝 <b>ICE Tables</b> (type the whole table, pick the method, solve) and 🧂 <b>Solubility &amp; Ksp</b> (Ch 15).</li>
- <li><b>🧮 Calculate K</b> takes typed numbers (6.02E23 works). <b>🎯 Skill Check</b> gives you a study plan.</li><li><b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point.</li></ul></details><div id="tourSlot"></div></div>
+ <li><b>🧮 Calculate K</b> takes typed numbers (6.02E23 works). <b>🎯 Skill Check</b> gives you a study plan.</li><li><b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> reveals it but earns no point.</li><li><b>Skip ↻</b> gives you a different question (not in a Skill Check).</li></ul></details></div>
 <div class="coursesw" id="courseSw" role="group" aria-label="Your course"><span class="cl">Your course:</span><button type="button" class="chip" data-course="3A">CHEM 3A</button><button type="button" class="chip" data-course="1B">CHEM 1B</button></div>
 <div id="startHere"></div>
 <nav class="modes" id="modes" aria-label="Choose a mode"></nav>
@@ -202,16 +204,16 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 <section class="card" id="practice">
  <div class="toprow"><h2 id="modeTitle">Mode</h2><div class="stats">
   <span class="stat s1"><b id="nCorrect">0</b><small>✅ Correct</small></span><span class="stat s2"><b id="nStreak">0</b><small>🔥 Streak</small></span><span class="stat s3"><b id="nAssist">0</b><small>👀 Assisted</small></span>
-  <button class="btn dark" id="newBtn">New Question ↻</button></div></div>
+  <button type="button" class="dd-btn-quiet" id="newBtn">Skip ↻</button></div></div>
  <div id="qArea"></div>
- <div class="btnrow"><button class="btn check" id="checkBtn">Check Answer</button><button class="btn hint" id="hintBtn">💡 Hint</button><button class="btn show" id="showBtn">👀 Show Answer</button></div>
+ <div class="btnrow dd-answer" id="btnRow"><button class="btn check dd-btn" id="checkBtn">Check Answer</button><button class="btn hint dd-btn-soft dd-hint" id="hintBtn">💡 Hint</button><button class="btn show dd-btn-soft dd-show" id="showBtn">👀 Show answer</button></div>
  <div class="hintbox" id="hintBox"></div><div class="fb" id="fb" role="status" aria-live="polite"></div>
- <button type="button" class="btn dark hidden" id="nextBottom" style="width:100%;margin-top:12px;min-height:54px;font-size:18px">New Question ↻</button>
+ <button type="button" class="btn check dd-btn dd-wide hidden" id="nextBottom" style="margin-top:12px">Next question →</button>
 </section>
 <details class="card side" id="refPanel"><summary>🧠 Reference</summary><div class="body" id="refBody"></div></details>
 <details class="card side" id="journey"><summary>🌟 Chemistry Journey <span class="badge" id="jChip" style="margin-left:auto;margin-right:6px">Level 1</span></summary><div class="body">
  <div class="xprow"><span id="lvl">Level 1</span><div class="track"><div class="fill" id="xpFill"></div></div><span id="xpTxt">0 / 100 XP</span></div>
- <div class="badges" id="badges"></div><button class="btn" id="resetBtn" style="margin-top:10px;font-size:14px;min-height:40px;background:#fff;border:2px solid #d5dce2">Reset progress</button></div></details>
+ <div class="badges" id="badges"></div><button type="button" class="dd-btn-quiet" id="resetBtn" style="margin-top:10px">Reset progress</button></div></details>
 <details class="card side" id="videoPanel"><summary>🎥 Learn with Dr. Dan</summary><div class="body"><div class="vidcard" id="vidCard"></div><div class="vwrap"><iframe id="player" title="Dr. Dan video" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div></div></details>
 </main></div>
 <script>
@@ -1994,7 +1996,8 @@ function award(assisted){const before=Math.floor(J.xp/100);if(assisted)J.xp+=2;e
  BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}});if(Math.floor(J.xp/100)>before)toast('Level up!');try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}renderJ()}
 function stats(){[['nCorrect',state.correct],['nStreak',state.streak],['nAssist',state.assist]].forEach(([id,v])=>{const e=$(id);if(e.textContent!==String(v)){e.textContent=v;const p=e.parentElement;p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}})}
 /* Bottom "next" button: appears once a question is finished, so students don't scroll back up past the lab. Mirrors the top button's label. */
-function showNext(on){const b=$('nextBottom');if(!b)return;b.classList.toggle('hidden',!on);if(on)b.textContent=$('newBtn').textContent}
+/* button standard (2026-12-08): one filled button at a time, so the answer row (Check, Hint, Show answer) hides while Next question → shows */
+function showNext(on){const b=$('nextBottom');if(!b)return;b.classList.toggle('hidden',!on);$('btnRow').classList.toggle('hidden',!!on);if(on)b.textContent=state.mode==='quiz'?$('newBtn').textContent:'Next question →'}
 function fb(k,h){$('fb').className='fb '+k;$('fb').innerHTML=ts(h)}
 function log(ok,shown){if(state.logged)return;state.logged=true;try{if(!window.ddTrack)return;const q=state.q||{},ev={game:'equilibrium',course:COURSE,mode:MODES.find(m=>m.id===state.mode).title,topic:q.topic||q.video||'',correct:!!ok};
  /* question code: fixed-bank multiple choice sends the stored choice order (pick = first choice picked); everything else sends its template with 0 right · 1 wrong · 2 sig figs only · 3 answer shown */
@@ -2010,7 +2013,9 @@ function renderStart(){const box=$('startHere');if(!box)return;const START=START
  box.innerHTML=h;
  box.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.goto;ui.mode=state.mode;saveUI();buildModes();next();$('practice').scrollIntoView({block:'start'})});
  const hs=$('hideStart');if(hs)hs.onclick=()=>{ui.hideStart=1;saveUI();renderStart()}}
-function buildModes(){$('modes').innerHTML=modesNow().map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}">${m.noArt?`<span class="ic">${m.icon}</span>`:`<span class="ic art"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span>`}<b>${m.title}</b><small>${m.short}</small></button>`).join('');
+/* Learn → Practice → Test yourself (button standard, 2026-12-08): labels only; ids and ?mode= keys unchanged; a group with no modes for this course is skipped */
+const MODE_GROUPS=[['Learn',['ride','lab']],['Practice',['shift','ideas','calc','ice','tbl','ksp']],['Test yourself',['quiz']]];
+function buildModes(){const now=modesNow();let gi=0;$('modes').innerHTML=MODE_GROUPS.map(([g,ids])=>{const ms=ids.map(id=>now.find(m=>m.id===id)).filter(Boolean);return ms.length?`<h3 class="dd-group"><i>${++gi}</i>${g}</h3>`+ms.map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}">${m.noArt?`<span class="ic">${m.icon}</span>`:`<span class="ic art"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span>`}<b>${m.title}</b><small>${m.short}</small></button>`).join(''):''}).join('');
  $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.mode=state.mode;saveUI();buildModes();next()})}
 /* the lab element persists between questions of the same kind/system so students can keep experimenting */
 const labHost=document.createElement('div');let mounted=null;
@@ -2026,17 +2031,17 @@ function quizSummary(){const Q=state.quiz,n=Q.res.filter(r=>r.ok).length;Q.over=
  BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}});renderJ();
  const miss={};Q.res.forEach(r=>{if(!r.ok)miss[r.topic]=(miss[r.topic]||0)+1});
  const rows=Object.keys(TOPICS).filter(t=>Q.res.some(r=>r.topic===t)).map(t=>{const R=Q.res.filter(r=>r.topic===t),k=R.filter(r=>r.ok).length;return `<tr><td>${k===R.length?'✅':'❌'}</td><td>${TOPICS[t][0]}</td><td>${k} / ${R.length}</td></tr>`}).join('');
- const plan=Object.keys(miss).map(t=>`<div class="item"><b>📌 ${TOPICS[t][0]}</b><br><button type="button" class="btn hint" data-go="${t}">Practice this</button><button type="button" class="btn show" data-vid="${t}">🎥 Watch Dr. Dan</button></div>`).join('');
+ const plan=Object.keys(miss).map(t=>`<div class="item"><b>📌 ${TOPICS[t][0]}</b><br><button type="button" class="btn hint" data-go="${t}">Practice this</button><button type="button" class="btn dd-btn-quiet" data-vid="${t}">🎥 Watch Dr. Dan</button></div>`).join('');
  const msg=n>=9?'🌟 Excellent! You are ready.':n>=7?'👍 Solid. Review the topics below.':n>=5?'📚 Getting there. Practice the topics below, then try again.':COURSE==='1B'?'🧭 Start with the topics below: each one opens the right mode.':'🧭 Start with the topics below; the 🎢 Ride Line and 🔬 Particle Lab help a lot.';
  $('qArea').innerHTML=`<div class="qsum"><p class="prompt">Skill Check complete</p><div class="big">${n} / ${Q.res.length}</div><p>${msg}</p><table>${rows}</table>
   <h3 style="margin:14px 0 4px">Your study plan</h3>${plan?`<div class="plan">${plan}</div>`:'<p>Nothing to review: every topic was right. Try another Skill Check to be sure!</p>'}
-  <button type="button" class="btn check" id="againBtn" style="margin-top:14px">🎯 Start a new Skill Check</button></div>`;
+  <button type="button" class="btn check dd-btn" id="againBtn" style="margin-top:14px">🎯 Start a new Skill Check</button></div>`;
  ['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);fb('','');$('newBtn').textContent='New Skill Check ↻';$('practice').classList.add('quizdone');$('modeTitle').textContent='Skill Check results';
  $('qArea').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{state.mode=TOPICS[b.dataset.go][1];ui.mode=state.mode;saveUI();buildModes();next();$('practice').scrollIntoView({behavior:'smooth'})});
  $('qArea').querySelectorAll('[data-vid]').forEach(b=>b.onclick=()=>{state.q={video:TOPICS[b.dataset.vid][2]};video();openVideo()});
  $('againBtn').onclick=()=>{startQuiz();next()};$('againBtn').focus({preventScroll:true})}
 function next(){clearTimeout(tickTask.t);showNext(false);
- $('practice').classList.toggle('quizmode',state.mode==='quiz');$('practice').classList.remove('quizdone');$('newBtn').textContent='New Question ↻';
+ $('practice').classList.toggle('quizmode',state.mode==='quiz');$('practice').classList.remove('quizdone');$('newBtn').textContent='Skip ↻';
  if(state.mode==='quiz'){if(!state.quiz||state.quiz.over)startQuiz();else if(state.done&&state.q&&state.q.qi===state.quiz.i)state.quiz.i++;
   if(state.quiz.i>=state.quiz.plan.length){Lab.stop();Park.stop();Factory.stop();state.q={};state.done=true;return quizSummary()}$('newBtn').textContent='Next question →'}
  const q=GEN[state.mode]();if(state.mode==='quiz'){q.qi=state.quiz.i}state.q=q;state.sel=null;state.done=false;state.logged=false;state.taskPend=false;$('modeTitle').textContent=MODES.find(m=>m.id===state.mode).title+(state.mode==='quiz'?` · ${state.quiz.i+1} of ${state.quiz.plan.length}`:'');
@@ -2196,12 +2201,14 @@ buildModes();renderJ();renderStart();next();
 if(window.ddTour)ddTour.init({id:'equilibrium',button:'#tourSlot',isNew:()=>!J.xp&&!J.tried,auto:()=>{const P=new URLSearchParams(location.search);return !P.get('mode')&&!P.get('sys')},steps:[
  ['#startHere .start','New here? Do these in order. Each one gets a ✅ once you try it.'],
  ['#courseSw','Pick your course. <b>CHEM 1B</b> adds 🧊 <b>K, Q &amp; ICE</b> (Q vs K, K<sub>p</sub>), 📝 <b>ICE Tables</b> (fill in the table, pick the method) and 🧂 <b>Solubility &amp; Ksp</b> (common ion, precipitates, complex ions).'],
- ['#modes','All the modes. Tap one to switch any time. Your progress saves on this device.'],
+ ['#modes','The modes go in order: <b>Learn</b>, then <b>Practice</b>, then <b>Test yourself</b>. Tap one to switch any time. Your progress saves on this device.'],
+ ['#newBtn','Want a different question? Tap <b>Skip ↻</b>. (Not in a Skill Check: answer each one.)'],
  ['.icefill','Fill in every box: <b>I</b> = starting amounts, <b>C</b> = the change (coefficient × x), <b>E</b> = I + C. On a phone, the <b>x − +</b> buttons type those for you.'],
  ['.icet','An <b>ICE table</b>: <b>I</b>nitial, <b>C</b>hange, <b>E</b>quilibrium. Many ICE questions have 2 steps: set it up first, then do the math.'],
  ['#taskBox','This box says <b>👉 what to do in the lab</b>. It turns green ✅ once you have done it. Then answer below.'],
  ['#labBox .spdgrp','The live lab starts here. Use <b>Speed</b> to slow it down (🐢 ¼×) or pause it (⏸) and watch closely.'],
- ['.btnrow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show Answer</b> reveals it but earns no point.'],
+ ['#btnRow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> reveals it but earns no point. After you check, <b>Next question →</b> shows up right under the explanation.'],
+ ['.dd-tips','<b>More tips</b>: lab steps, the CHEM 1B modes, and typing numbers like 6.02E23.'],
  ['#videoPanel','🎥 Short videos from Dr. Dan, matched to the question you are on.']]});
 /* 📺 Present to class (hidden teacher switch): add ?present to the link or press Shift+P. Sends Skill Check questions to the
    Final Boss Class Game (projector + phones) through ../finalexam/assets/present.js. The Class Game always shows A–D, so
