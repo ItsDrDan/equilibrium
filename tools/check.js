@@ -7,7 +7,7 @@ const html=fs.readFileSync(path.join(__dirname,'..',process.argv[2]||'index.html
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 global.state={labSys:null};
 global.window=global.window||{};
-const code=scripts.slice(0,4).join('\n;\n')+';Object.assign(globalThis,{SYS,RX,GEN:typeof GEN!=="undefined"?GEN:null,stressesFor,shiftOf,demoFor,eqNew,eqRun,eqAvg,eqChange,eqSetT,eqSetV,rideNew,rideStep,rideAdd,mc,RIDE_Q,LAB_Q,IDEAS,kExprQ,kMagQ,kRevQ,graphQ,shiftDir,shiftSpecies,shiftK,shiftWhich,VIDEO_FOR,calcQ,topicQ,QUIZ_PLAN,NUM,nf,kOf,RX2:RX,buildQ,kbErrors,acidQ,acidDirQ,AB_DIR,LAB_SYS})';
+const code=scripts.slice(0,4).join('\n;\n')+';Object.assign(globalThis,{rxHTML,unkWhy,inK,setCourse:c=>{COURSE=c},SYS,RX,GEN:typeof GEN!=="undefined"?GEN:null,stressesFor,shiftOf,demoFor,eqNew,eqRun,eqAvg,eqChange,eqSetT,eqSetV,rideNew,rideStep,rideAdd,mc,RIDE_Q,LAB_Q,IDEAS,kExprQ,kMagQ,kRevQ,graphQ,shiftDir,shiftSpecies,shiftK,shiftWhich,VIDEO_FOR,calcQ,topicQ,QUIZ_PLAN,NUM,nf,kOf,RX2:RX,buildQ,kbErrors,acidQ,acidDirQ,AB_DIR,LAB_SYS})';
 // GEN is defined in script 4 (const) -> expose by evaluating with a wrapper
 (0,eval)(code.replace('const GEN={','var GEN={'));
 let fails=0,n=0;const bad=m=>{if(fails++<30)console.log('FAIL',m)};
@@ -19,6 +19,37 @@ for(let i=0;i<6000;i++){const q=calcQ();n++;const sh=nf(q.answer,q.sf);
  else{if(NUM.sfCount(sh)!==q.sf)bad(`calc shown ${sh} has ${NUM.sfCount(sh)} sf, need ${q.sf}`);if(Math.abs(NUM.parseValue(sh)-Number(q.answer.toPrecision(q.sf)))>q.answer*1e-9)bad(`calc shown ${sh} != ${q.answer}`)}
  if(/undefined|NaN|Infinity/.test(q.prompt+q.html+q.why+q.hint))bad('calc text: '+q.prompt);
  (q.slips||[]).forEach(([x,m])=>{if(isFinite(x)&&Math.abs(x-q.answer)<=q.answer*0.012&&m)n++})}
+// "solve for a concentration" (batch 2): the worked answer plugs the numbers in first (Ch 13 KEY Q7). Recompute the unknown
+// from the prompt's K and the givens alone, then multiply out the "Solve for" fraction exactly as shown and match it to the graded answer.
+{const sup=t=>{const m=t.match(/^<sup>(\d)<\/sup>/);return m?+m[1]:1};
+ const prod=t=>{let v=1,k=0;t=t.replace(/<span class="frac">|<\/span>/g,'');const re=/\(?(\d[\d.]*(?: × 10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?)\)?((?:<sup>\d<\/sup>)?)/g;let m;
+  while((m=re.exec(t))){v*=NUM.parseValue(m[1])**sup(m[2]);k++}return k?v:1};
+ const frParts=h=>{const m=h.match(/<span class="frac"><span>([\s\S]*?)<\/span><span>([\s\S]*?)<\/span><\/span>/);return m?[m[1],m[2]]:[h,'']};
+ const close=(a,b,rel)=>Math.abs(a-b)<=Math.abs(b)*rel;let unk=0;
+ for(const course of ['3A','1B']){setCourse(course);for(let i=0;i<6000;i++){const q=calcQ('unknown');if(!/^calc\.unknown/.test(q.item))continue;unk++;n++;
+  const lines=q.why.split('<br>');if(lines.length!==(q.item.endsWith('Sq')?4:3)){bad('unknown why lines '+lines.length+': '+q.why);continue}
+  if(!/^Plug in the numbers: /.test(lines[1])||!/^Solve for /.test(lines[2]))bad('unknown why order: '+q.why);
+  if(/Rearranged|reactant terms|product terms/.test(q.why))bad('unknown why still in words: '+q.why);
+  /* every given number appears in the plugged-in line */
+  for(const g of q.html.matchAll(/<span>\[[^\]]+\] = ([^ ]+(?: × 10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?) M<\/span>/g)){n++;if(!lines[1].includes('('+g[1]+')'))bad('given '+g[1]+' not plugged in: '+lines[1])}
+  /* independent: solve from the prompt's K and the givens */
+  const K=NUM.parseValue(q.prompt.match(/<b>([^<]+)<\/b>/)[1]),r=RX2.find(x=>rxHTML(x,false,false)===q.html.slice(0,q.html.indexOf('<div class="givens">')));
+  const giv={};for(const g of q.html.matchAll(/<span>\[([^\]]+)\] = ([^ ]+(?: × 10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?) M<\/span>/g))giv[g[1]]=NUM.parseValue(g[2]);
+  if(!r){bad('unknown: reaction not found');continue}
+  const all=[...r.L,...r.R].filter(inK),u=all.find(e=>!(e[1] in giv));let rest=1;all.filter(e=>e!==u).forEach(e=>{const t=giv[e[1]]**e[0];rest*=r.R.includes(e)?t:1/t});
+  const xs=(r.R.includes(u)?K/rest:rest/K)**(1/u[0]);n++;if(!close(xs,q.answer,1e-9))bad(`unknown independent ${xs} vs graded ${q.answer}`);
+  /* the shown Solve-for fraction multiplies out to the shown value, and the shown root/answer matches the graded answer */
+  const rhs=lines[2].slice(lines[2].indexOf(' = ')+3),[top,bot]=frParts(rhs.slice(0,rhs.lastIndexOf(' = '))),shown=NUM.parseValue(rhs.slice(rhs.lastIndexOf(' = ')+3).replace(/<[^>]*>|M/g,'').trim());
+  const val=prod(top)/prod(bot);const ss=q.item.endsWith('Sq')?q.sf+1:q.sf,ulp=10**(Math.floor(Math.log10(shown))-(ss-1));/* within half a unit in the last shown place (floating-point ties allowed) */
+  n++;if(Math.abs(val-shown)>0.5000001*ulp)bad(`unknown Solve line ${val} vs shown ${shown}: ${lines[2]}`);
+  const fin=NUM.parseValue(lines[lines.length-1].match(/<b>([^<]+) M<\/b>/)[1]);n++;if(fin!==Number(q.answer.toPrecision(q.sf)))bad(`unknown shown ${fin} ≠ graded ${q.answer}`);
+  if(q.item.endsWith('Sq')){n++;if(!close(Math.sqrt(shown),q.answer,0.006))bad('unknown root of shown '+shown+' vs '+q.answer)}}}
+ setCourse('3A');
+ /* the KEY's own numbers: Keq = 680., [SO2] = 0.300, [O2] = 0.150 → [SO3]² = 9.18, [SO3] = 3.03 M */
+ {const so3=RX2.find(r=>r.id==='so3');const un=680*0.300**2*0.150,x=Math.sqrt(un);n++;if(Math.abs(un-9.18)>0.005||nf(x,3)!=='3.03')bad('Ch13 KEY Q7 '+un+' '+x);
+  const w=unkWhy(so3,{'SO₂':0.300,'O₂':0.150,'SO₃':x},{'SO₂':3,'O₂':3,'SO₃':3},so3.R.find(e=>e[1]==='SO₃'),680,3,un,x,3,'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
+  n++;if(!/Plug in the numbers: 680\. = \[SO₃\] 2 \(0\.300\) 2 \(0\.150\)/.test(w)||!/Solve for \[SO₃\] 2 : \[SO₃\] 2 = 680\. × \(0\.300\) 2 \(0\.150\) = 9\.180/.test(w)||!/\[SO₃\] = √9\.180 = 3\.03 M/.test(w))bad('Ch13 KEY Q7 layout: '+w)}
+ console.log('solve-for-a-concentration items checked:',unk)}
 // hand-checked values from the lecture slides
 {const hi=RX2.find(r=>r.id==='hi');const K=kOf(hi,{'H₂':0.10,'I₂':0.20,'HI':1.04});n++;if(Math.abs(K-54.08)>0.01)bad('slide 17 HI K = '+K);
  const hb=RX2.find(r=>r.id==='haber');const N2=0.50**2/(0.036*2.0**3);n++;if(Math.abs(kOf(hb,{'N₂':N2,'H₂':2.0,'NH₃':0.50})-0.036)>1e-9)bad('slide 24 rearrangement')}

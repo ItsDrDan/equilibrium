@@ -1151,6 +1151,16 @@ const brk=e=>`[${e[1]}]${e[0]>1?`<sup>${e[0]}</sup>`:''}`;
 /* K symbol: CHEM 3A writes K_eq (his homework keys); CHEM 1B keeps K_c / K_p (OpenStax). Ruling 13, 2026-12-09. */
 const KC=()=>COURSE==='1B'?'K<sub>c</sub>':'K<sub>eq</sub>';
 const kForm=r=>`${KC()} = ${frac(r.R.filter(inK).map(brk).join(''),r.L.filter(inK).map(brk).join(''))}`;
+/* Solve for one concentration the way the Ch 13 KEY does (Q7: "680. = [SO3]² / [0.300]²[0.150]; [SO3]² = 680. × [0.300]²[0.150] = 9.18;
+   [SO3] = √9.18 = 3.03 M"): write the expression, plug the numbers in, get the unknown by itself with the real numbers, then take the root.
+   Display only: the answer x is computed in calcQ, and tools/check.js recomputes it from the numbers this text shows. */
+function unkWhy(r,c,sfs,u,K,Ksf,un,x,sf,hetNote){const num=e=>`(${nf(c[e[1]],sfs[e[1]])})${e[0]>1?`<sup>${e[0]}</sup>`:''}`,uT=brk(u),Kt=nf(K,Ksf);
+ const P=r.R.filter(inK),R=r.L.filter(inK),onP=P.includes(u),side=(L,unk)=>L.map(e=>e===u?unk:num(e)).join('');
+ const oth=L=>L.filter(e=>e!==u).map(num).join('');
+ const iso=onP?frac(`${Kt}${R.length?' × '+side(R):''}`,oth(P)):frac(side(P)||'1',`${Kt}${oth(R)?' × '+oth(R):''}`);
+ return `${kForm(r)}${hetNote}<br>Plug in the numbers: ${Kt} = ${frac(side(P,uT)||'1',side(R,uT))}<br>`
+  +`Solve for ${uT}: ${uT} = ${iso} = ${u[0]>1?nf(un,sf+1):`<b>${nf(x,sf)} M</b>`}`
+  +(u[0]>1?`<br>Square root both sides: [${u[1]}] = √${nf(un,sf+1)} = <b>${nf(x,sf)} M</b>`:'')}
 function calcQ(kind,rf){const id=pick(CALC_IDS),r=rf||RX.find(x=>x.id===id);kind=kind||(Math.random()<0.5?'kc':Math.random()<0.8?'unknown':'rev');
  const all=[...r.L,...r.R].filter(inK),c={},sfs={};all.forEach(e=>{const g=rconc();c[e[1]]=g.v;sfs[e[1]]=g.sf});
  const het=[...r.L,...r.R].some(e=>!inK(e));const hetNote=het?' Pure solids and liquids are left out.':'';
@@ -1170,7 +1180,7 @@ function calcQ(kind,rf){const id=pick(CALC_IDS),r=rf||RX.find(x=>x.id===id);kind
   return {type:'num',item:'calc.unknown'+(u[0]>1?'Sq':''),topic:'calc',video:'calc',answer:x,sf,unit:'M',prompt:`${KC()} = <b>${nf(K,Ksf)}</b>. Use the equilibrium concentrations to find <b>[${u[1]}]</b>.`,
    html:rxHTML(r,false,false)+`<div class="givens">${giv}</div>`,
    hint:`Write ${kForm(r)}, plug in what you know, and solve for [${u[1]}].${u[0]>1?' Its exponent is 2, so take the <b>square root</b> at the end.':''}${hetNote} Round to ${sf} sig figs.`,
-   why:`${kForm(r)}${hetNote}<br>Rearranged: [${u[1]}]${u[0]>1?'<sup>2</sup>':''} = ${onP?'K × (reactant terms) ÷ (other product terms)':'(product terms) ÷ (K × other reactant terms)'} ${u[0]>1?`= ${nf(un,sf)} → [${u[1]}] = √${nf(un,sf)} = <b>${nf(x,sf)} M</b>`:`= <b>${nf(x,sf)} M</b>`}`,
+   why:unkWhy(r,c,sfs,u,K,Ksf,un,x,sf,hetNote),
    slips:[[un,u[0]>1?'Almost: that is [X]². Take the <b>square root</b>.':''],[onP?rest/K:K/rest,'Check the rearranging: you divided where you should multiply (or the reverse).'],[(onP?rest/K:K/rest)**(1/u[0]),'Check the rearranging: is your unknown on top (product) or bottom (reactant)?']].filter(z=>z[1])}}
  const K=Number((rnd(11,95)/10*10**pick([-4,-3,-2,-1,1,2,3])).toPrecision(2));
  return {type:'num',item:'calc.rev',topic:'kexpr',video:'krules',answer:1/K,sf:2,unit:'',prompt:`${KC()} = <b>${nf(K,2)}</b> for the reaction below. What is ${KC()} for the <b>reverse</b> reaction?`,html:rxHTML(r,false),
