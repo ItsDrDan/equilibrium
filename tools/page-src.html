@@ -179,6 +179,7 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 <script src="../finalexam/assets/present.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/methods.v1.js" defer></script><!-- shared "How we solve it in class" method cards (Dr. Dan's class steps) -->
 </head><body>
 <div class="toast" id="toast" role="status"></div>
 <div class="app">
@@ -1929,6 +1930,23 @@ function numHTML(q){return `<div class="numrow"><label for="numIn" class="sr-onl
 function wireIns(){$('qArea').querySelectorAll('[data-ins]').forEach(b=>{if(b.dataset.w)return;b.dataset.w=1;const keep=e=>e.preventDefault();b.addEventListener('pointerdown',keep);b.addEventListener('mousedown',keep);
   b.onclick=()=>{const n=$('numIn');if(!n||n.readOnly)return;n.value+=b.dataset.ins;n.focus();const L=n.value.length;try{n.setSelectionRange(L,L)}catch(e){}}})}
 function whyList(q){const others=q.options.filter(o=>o!==q.answer&&q.whys[o]);return others.length?`<ul class="why">${others.map(o=>`<li>❌ <b>${o}</b>: ${q.whys[o]}</li>`).join('')}</ul>`:''}
+/* "📋 How we solve it in class" card (shared games/brand/methods.v1.js), picked from the question code (q.item, or the bank of a fixed multiple choice), else its video topic.
+   Cards are his CHEM 3A class method, shown in both courses where the method applies; CHEM 1B-only types (Q vs K, Kp, ICE, Ksp math, Kf) get none.
+   Shown only in the final answer box (after Check, a Skill Check miss, or Show answer), never before, and never on step 1 of a two-step item. */
+const METHOD_STRESS={add:'eq.shiftConc',rem:'eq.shiftConc',heat:'eq.shiftTemp',cool:'eq.shiftTemp',comp:'eq.shiftVolume',exp:'eq.shiftVolume',cat:'eq.leChat',addS:'eq.leChat'};
+const METHOD_VIDEO={basics:'eq.dynamic',rates:'eq.dynamic',collide:'rate.collide',kexpr:'eq.expr',hetero:'eq.expr',acidPrac:'eq.expr',krules:'eq.sizeK',kcalc:'eq.calcK',calc:'eq.solveConc',
+ lecAdd:'eq.shiftConc',lecRem:'eq.shiftConc',lecT:'eq.shiftTemp',lecP:'eq.shiftVolume',lecV:'eq.shiftVolume',lecCat:'eq.leChat',lec:'eq.leChat',lecReal:'eq.leChat',practice:'eq.leChat',acid:'eq.acidDir'};
+function methodId(q){if(!q)return '';const it=String(q.item||(q.mcA&&q.mcA.item)||''),m=it.match(/^(shift\.dir|shift\.amt)\.([a-zA-Z]+?)(L|R)?$/);
+ if(/^(qk|kp|kman|ice|tbl|ksp|kf|idea13|idea15)\./.test(it))return '';
+ if(/^build\./.test(it)||/^kexpr\.pick/.test(it))return 'eq.expr';
+ if(it==='calc.kc')return 'eq.calcK';if(/^calc\.unknown/.test(it))return 'eq.solveConc';if(it==='calc.rev'||/^(kmag|krev)\./.test(it))return 'eq.sizeK';
+ if(m)return METHOD_STRESS[m[2]]||'eq.leChat';if(/^(k\.change|shift\.which)/.test(it))return 'eq.leChat';
+ if(it==='acid.pickStrong')return 'acid.strong';if(/^(acid\.compare|acidside|acidtype)/.test(it))return 'eq.acidDir';
+ if(/^acididea\./.test(it))return /left out/.test(q.prompt)?'eq.expr':/shift/.test(q.prompt)?'eq.shiftConc':'eq.acidDir';
+ if(/^graph\./.test(it))return 'eq.dynamic';
+ if(/^(qk|kp|ice|smallx|ksp|common|ppt|complex)$/.test(q.topic||''))return '';
+ return METHOD_VIDEO[q.video]||''}
+function methodCard(q){const id=methodId(q);return id&&window.ddMethod?ddMethod.html(id):''}
 function finish(revealed,quizWrong){state.done=true;J.tried=J.tried||{};if(!J.tried[state.mode]){J.tried[state.mode]=1;try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}renderStart()}['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);const q=state.q;if($('numIn'))$('numIn').readOnly=true;
  if(state.mode==='quiz'&&state.quiz&&state.q.qi===state.quiz.i&&state.quiz.res.length===state.quiz.i)state.quiz.res.push({topic:q.topic,ok:!revealed&&!quizWrong});
  if(state.mode==='quiz'){const last=state.quiz.i+1>=state.quiz.plan.length;$('newBtn').textContent=last?'See my results →':'Next question →'}
@@ -1951,12 +1969,12 @@ function finish(revealed,quizWrong){state.done=true;J.tried=J.tried||{};if(!J.tr
   fb('good',(revealed?`👀 <b>Here is this step</b>${q.type==='icefill'?' (filled in above)':q.type==='mc'?' (the right choice is marked)':''}: `:(q.thenMsg||'✅ Expression right! '))+dispW(q.thenWhy!=null?q.thenWhy:q.why)+'<br>'+(q.thenNext||'Now plug in the concentrations ↓'));$('hintBox').className='hintbox';if(n.type!=='mc')$('numIn').focus({preventScroll:true});video();return}
  const ansTxt=q.type==='num'?`${nf(q.answer,q.sf)}${q.unit?' '+q.unit:''}`:q.type==='build'?kExpr(q.r):q.type==='icefill'?'The filled-in table:':q.answer;
  if(quizWrong){optsBox().querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options&&q.options[+b.dataset.i]===q.answer)b.classList.add('right')});state.streak=0;log(false);stats();
-  showNext(true);fb('bad',q.type==='build'?`❌ Not this time.${buildWhy}<b>The right expression:</b> ${dispW(q.why)}`:q.type==='icefill'?`❌ Not this time.${buildWhy}${dispW(q.why)}`:`❌ Not this time. The answer is <b>${ansTxt}</b>.<br>${dispW(q.why)}${q.type==='mc'?whyList(q):''}`);return}
+  showNext(true);fb('bad',(q.type==='build'?`❌ Not this time.${buildWhy}<b>The right expression:</b> ${dispW(q.why)}`:q.type==='icefill'?`❌ Not this time.${buildWhy}${dispW(q.why)}`:`❌ Not this time. The answer is <b>${ansTxt}</b>.<br>${dispW(q.why)}${q.type==='mc'?whyList(q):''}`)+methodCard(q));return}
  optsBox().querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.options&&q.options[+b.dataset.i]===q.answer)b.classList.add('right')});
  let demo='';if(q.lab&&q.lab.demo){Lab.apply(q.lab.demo);demo=`<br>🔬 <b>Watch the lab above:</b> we just made that change. See the balance beam tip, then level off.`}
- if(!revealed&&q.assisted){state.assist++;state.streak=0;log(false,1);fb('good','✅ Correct! '+dispW(q.why)+demo+(q.type==='mc'?whyList(q):'')+'<br><small>An earlier step was shown, so no point this time.</small>');award(true)}
- else if(revealed){state.assist++;state.streak=0;log(false,1);fb('good',`👀 <b>${ansTxt}</b><br>${dispW(q.why)}${demo}${q.type==='mc'?whyList(q):''}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
- else{state.correct++;state.streak++;log(true);confetti();fb('good','✅ Correct! '+dispW(q.why)+demo+(q.type==='mc'?whyList(q):''));award(false)}stats();
+ if(!revealed&&q.assisted){state.assist++;state.streak=0;log(false,1);fb('good','✅ Correct! '+dispW(q.why)+demo+(q.type==='mc'?whyList(q):'')+methodCard(q)+'<br><small>An earlier step was shown, so no point this time.</small>');award(true)}
+ else if(revealed){state.assist++;state.streak=0;log(false,1);fb('good',`👀 <b>${ansTxt}</b><br>${dispW(q.why)}${demo}${q.type==='mc'?whyList(q):''}${methodCard(q)}<br><small>Assisted: no point this time. <button class="linkbtn" onclick="openVideo()">🎥 Review with Dr. Dan</button></small>`);award(true)}
+ else{state.correct++;state.streak++;log(true);confetti();fb('good','✅ Correct! '+dispW(q.why)+demo+(q.type==='mc'?whyList(q):'')+methodCard(q));award(false)}stats();
  showNext(true);const a=document.activeElement;if(!a||a===document.body||a.disabled)$('nextBottom').focus({preventScroll:true})}
 function checkNum(q){const raw=$('numIn').value.trim();if(!raw)return fb('bad','Type your answer first.');
  if(NUM.decimalComma(raw))return fb('bad','Use a period for decimals (type 1.5, not 1,5). Commas only for thousands, like 1,200.');
@@ -2044,7 +2062,7 @@ if(window.ddTour)ddTour.init({id:'equilibrium',button:'#tourSlot',isNew:()=>!J.x
  ['.icet','An <b>ICE table</b>: <b>I</b>nitial, <b>C</b>hange, <b>E</b>quilibrium. Many ICE questions have 2 steps: set it up first, then do the math.'],
  ['#taskBox','This box says <b>👉 what to do in the lab</b>. It turns green ✅ once you have done it. Then answer below.'],
  ['#labBox .spdgrp','The live lab starts here. Use <b>Speed</b> to slow it down (🐢 ¼×) or pause it (⏸) and watch closely.'],
- ['#btnRow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> reveals it but earns no point. After you check, <b>Next question →</b> shows up right under the explanation.'],
+ ['#btnRow','<b>Check Answer</b> when you are ready. <b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> reveals it but earns no point. Under the answer, <b>📋 How we solve it in class</b> lists the steps the way Dr. Dan does them in class. After you check, <b>Next question →</b> shows up right under the explanation.'],
  ['.dd-tips','<b>More tips</b>: lab steps, the CHEM 1B modes, and typing numbers like 6.02E23.'],
  ['#videoPanel','🎥 Short videos from Dr. Dan, matched to the question you are on.']]});
 /* 📺 Present to class (hidden teacher switch): add ?present to the link or press Shift+P. Sends Skill Check questions to the
