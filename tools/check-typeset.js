@@ -27,4 +27,6 @@ for(const c of ['3A','1B']){globalThis.setCourse(c);
   for(let z=q,k=1;z;z=z.then,k++){const w=`${c} ${m} step ${k}`;
    [z.prompt,z.html,z.hint,z.stepHtml,...(z.options||[]),...Object.values(z.whys||{})].forEach(x=>one(x,w));one(z.why,w+' why',true);one(z.thenWhy,w+' thenWhy',true)}}}}
 [...REFERENCE,...REFERENCE_1B].forEach(([t,d])=>{one(t,'Reference '+t);one(d,'Reference '+t)});
+/* old iOS Safari (< 16.4) cannot parse a regex lookbehind; one in the page breaks the whole script */
+n++;if(/\(\?<[=!]/.test(html))bad('index.html has a regex lookbehind (?<= or (?<!');
 console.log(fails?`❌ ${fails} of ${n} typesetting checks failed`:`✅ ${n} typesetting checks, 0 failed (${N} questions per mode, both courses)`);process.exit(fails?1:0);

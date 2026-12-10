@@ -269,7 +269,8 @@ const REFERENCE_1B=[
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SUPS='⁰¹²³⁴⁵⁶⁷⁸⁹';
-function sci(x,s=2){if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<=4){return String(Number(x.toPrecision(s)))}const [m,p]=x.toExponential(s-1).split('e');return m+' × 10'+String(Number(p)).replace(/[0-9-]/g,c=>c==='-'?'⁻':SUPS[c])}
+/* number display rule: regular numbers unless ≥ 10⁵ or < 10⁻³ (so K_a = 7.5 × 10⁻³ shows as 0.0075) */
+function sci(x,s=2){if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-3&&e<=4){return String(Number(x.toPrecision(s)))}const [m,p]=x.toExponential(s-1).split('e');return m+' × 10'+String(Number(p)).replace(/[0-9-]/g,c=>c==='-'?'⁻':SUPS[c])}
 /* make an MC question from [text, isRight, why] choices */
 function mc(o){const ch=o.choices;const q=Object.assign({type:'mc'},o);q.options=o.keepOrder?ch.map(c=>c[0]):shuf(ch.map(c=>c[0]));q.answer=ch.find(c=>c[1])[0];q.whys={};ch.forEach(c=>q.whys[c[0]]=c[2]);q.why=o.why||ch.find(c=>c[1])[2];
  if(o.bank){try{const cs=ch.map(c=>c[0]);q.mcA={item:(o.bank+'.'+ddSlug(o.slug||o.prompt)).slice(0,40),key:ch.findIndex(c=>c[1]),choices:cs,ver:ddQver(String(o.prompt)+(o.html||''),cs)}}catch(e){}}return q}
@@ -366,15 +367,33 @@ const TS_U='(?:\\([^()<>]*\\)|\\[[^\\]<>]*\\]|√?\\d[\\d.]*(?: × 10[⁰¹²³�
 const TS_OP=`(?:${TS_U})+(?: (?:g/L|g/mol|mol/L|M|atm))?`;
 const TS_FR=new RegExp(`(${TS_OP}) (/|÷) (${TS_OP})`,'g');
 const tsBare=a=>/^\([^()]*\)$/.test(a)?a.slice(1,-1):a;
-const TS_IT=/(Δ)(n)(?![A-Za-z])|(?<![A-Za-z’'#&;])(RT)(?![A-Za-z])|(?<![A-Za-z’'#&;])(?<!\d )(?<!\d)([KQ])(?![A-Za-z⁺⁻₀-₉’'])|(?<![A-Za-z’'#&;])(x)(?![A-Za-z])|(?<![A-Za-z’'#&;])(?<![A-Za-z0-9₀-₉⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]\()(?<!\d )(?<!solids \()(?<!out \()(s)(?![A-Za-z⁻⁺’'])(?!\) (?:and|or) \()|(?<![A-Za-z’'#&;])(P)(?=\()|(?<![A-Za-z’'#&;])([RT])(?= =| in )/g;
-const tsIt=s=>s.replace(TS_IT,(m,d,n)=>d?d+'<i>n</i>':m==='RT'?'<i>R</i><i>T</i>':`<i>${m}</i>`);
+/* No regex lookbehind anywhere (iOS Safari < 16.4 cannot parse a lookbehind, and then the whole script fails).
+   lbReplace(s, alts) acts like s.replace(/alt1|alt2|…/g, …) where each alternative had lookbehinds:
+   at each position the alternatives are tried in order; ok(s,i) is the lookbehind test on the text before i,
+   re is a sticky (y) regex holding the rest (lookaheads are fine). A failed test consumes nothing, as with a lookbehind. */
+function lbReplace(s,alts){let out='',i=0;const n=s.length;
+ while(i<n){let m=null,a;for(a of alts){if(a.ok&&!a.ok(s,i))continue;a.re.lastIndex=i;m=a.re.exec(s);if(m)break}
+  if(m&&m[0]){out+=a.rep(m);i+=m[0].length}else{out+=s[i];i++}}return out}
+const tsBefore=(s,i,k)=>s.slice(Math.max(0,i-k),i);
+const TS_NL=/[A-Za-z’'#&;]/,tsNL=(s,i)=>!(i>0&&TS_NL.test(s[i-1])),tsND=(s,i)=>!(i>0&&/\d/.test(s[i-1])),tsNDS=(s,i)=>!/\d $/.test(tsBefore(s,i,2));
+const tsI=m=>`<i>${m[0]}</i>`;
+const TS_IT=[
+ {re:/(Δ)(n)(?![A-Za-z])/y,rep:m=>m[1]+'<i>n</i>'},
+ {re:/RT(?![A-Za-z])/y,ok:tsNL,rep:()=>'<i>R</i><i>T</i>'},
+ {re:/[KQ](?![A-Za-z⁺⁻₀-₉’'])/y,ok:(s,i)=>tsNL(s,i)&&tsNDS(s,i)&&tsND(s,i),rep:tsI},
+ {re:/x(?![A-Za-z])/y,ok:tsNL,rep:tsI},
+ {re:/s(?![A-Za-z⁻⁺’'])(?!\) (?:and|or) \()/y,ok:(s,i)=>{const b=tsBefore(s,i,8);return tsNL(s,i)&&!/[A-Za-z0-9₀-₉⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]\($/.test(b)&&tsNDS(s,i)&&!/solids \($/.test(b)&&!/out \($/.test(b)},rep:tsI},
+ {re:/P(?=\()/y,ok:tsNL,rep:tsI},
+ {re:/[RT](?= =| in )/y,ok:tsNL,rep:tsI}];
+const tsIt=s=>lbReplace(s,TS_IT);
+const TS_INV=[{re:/1\/(K(?:<su[bp]>[^<]*<\/su[bp]>)*)/y,ok:(s,i)=>!(i>0&&/[\w.]/.test(s[i-1])),rep:m=>`<span class="frac"><span>1</span><span>${m[1]}</span></span>`}];
 function ts(html){if(html==null)return html;
  return String(html).replace(/<(?![a-zA-Z\/!])/g,'&lt;').split(/(<svg[\s\S]*?<\/svg>|<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>)/).map((chunk,i)=>{if(i%2)return chunk;
-  chunk=chunk.replace(/(?<![\w.])1\/(K(?:<su[bp]>[^<]*<\/su[bp]>)*)/g,'<span class="frac"><span>1</span><span>$1</span></span>').replace(TS_FR,(m,a,op,b)=>`<span class="frac"><span>${tsBare(a)}</span><span>${tsBare(b)}</span></span>`);
+  chunk=lbReplace(chunk,TS_INV).replace(TS_FR,(m,a,op,b)=>`<span class="frac"><span>${tsBare(a)}</span><span>${tsBare(b)}</span></span>`);
   return chunk.split(/(<[^>]*>)/).map(p=>p[0]==='<'||!p?p:tsIt(p)).join('')}).join('')}
 const TS_MATH=/^(K|Q|s|x|Δn|P\(|√|\[|\(|\d|−|[⁰¹²³⁴⁵⁶⁷⁸⁹])/,TS_PROSE=/\b(so|the|is|are|because|then|this|that|over|each|as|with|of|to|from|for|only|in|In|Drop|Add|Flip|check|times|less|pure|Rearranged|Both|Then|Products|Reversing|after|After|when|not)\b/;
 /* one centered line: pieces start at =, ≈, >, <, → and never break inside; ", so x = …" becomes a second centered line */
-const tsNw=c=>c.split(/ (?=(?:=|≈|&gt;|&lt;|→) )(?<!(?:&gt;|&lt;) [^ ]+)/).map(p=>`<span class="nw">${p}</span>`).join(' ');
+const tsNw=c=>c.split(/ (?=(?:=|≈|&gt;|&lt;|→) )/).map(p=>`<span class="nw">${p}</span>`).join(' ');
 const tsSo=c=>c.split(/, so (?=(?:<[^>]*>)*[KQxs[](?![a-z]))/).map(tsNw).join(',</span><span class="qso">so</span><span class="qeq">');
 function dispW(w){if(!w)return w;
  return String(w).split(/(<br>|<div class="icewrap">[\s\S]*?<\/table><\/div>)/).map(seg=>{if(!seg||seg==='<br>'||seg.startsWith('<div'))return seg;
@@ -935,16 +954,18 @@ function kOf(r,c){let num=1,den=1;r.R.filter(inK).forEach(e=>num*=c[e[1]]**e[0])
 function kVariant(r,c,how){let num=1,den=1;const t=(e)=>how==='noexp'?c[e[1]]:how==='mult'?c[e[1]]*e[0]:c[e[1]]**e[0];
  r.R.filter(inK).forEach(e=>num*=t(e));r.L.filter(inK).forEach(e=>den*=t(e));if(how==='sum'){num=0;den=0;r.R.filter(inK).forEach(e=>num+=c[e[1]]**e[0]);r.L.filter(inK).forEach(e=>den+=c[e[1]]**e[0])}return num/den}
 const brk=e=>`[${e[1]}]${e[0]>1?`<sup>${e[0]}</sup>`:''}`;
-const kForm=r=>`K<sub>c</sub> = ${frac(r.R.filter(inK).map(brk).join(''),r.L.filter(inK).map(brk).join(''))}`;
+/* K symbol: CHEM 3A writes K_eq (his homework keys); CHEM 1B keeps K_c / K_p (OpenStax). Ruling 13, 2026-12-09. */
+const KC=()=>COURSE==='1B'?'K<sub>c</sub>':'K<sub>eq</sub>';
+const kForm=r=>`${KC()} = ${frac(r.R.filter(inK).map(brk).join(''),r.L.filter(inK).map(brk).join(''))}`;
 function calcQ(kind,rf){const id=pick(CALC_IDS),r=rf||RX.find(x=>x.id===id);kind=kind||(Math.random()<0.5?'kc':Math.random()<0.8?'unknown':'rev');
  const all=[...r.L,...r.R].filter(inK),c={},sfs={};all.forEach(e=>{const g=rconc();c[e[1]]=g.v;sfs[e[1]]=g.sf});
  const het=[...r.L,...r.R].some(e=>!inK(e));const hetNote=het?' Pure solids and liquids are left out.':'';
  if(kind==='kc'){const K=kOf(r,c),sf=Math.min(...all.map(e=>sfs[e[1]]));if(!isFinite(K)||K===0)return calcQ('kc');
   const giv=all.map(e=>`<span>[${e[1]}] = ${nf(c[e[1]],sfs[e[1]])} M</span>`).join('');
-  return {type:'num',item:'calc.kc',topic:'calc',video:'kcalc',answer:K,sf,unit:'',prompt:`These are the <b>equilibrium</b> concentrations. Calculate K<sub>c</sub>.`,
+  return {type:'num',item:'calc.kc',topic:'calc',video:'kcalc',answer:K,sf,unit:'',prompt:`These are the <b>equilibrium</b> concentrations. Calculate ${KC()}.`,
    html:rxHTML(r,false,false)+`<div class="givens">${giv}</div>`,
    hint:`Write the expression first: ${kForm(r)}.${hetNote} Then plug in and raise each concentration to its coefficient. Round to ${sf} sig figs (the fewest in the data).`,
-   why:`${kForm(r)}${hetNote}<br>K<sub>c</sub> = ${frac(r.R.filter(inK).map(e=>`(${nf(c[e[1]],sfs[e[1]])})${e[0]>1?`<sup>${e[0]}</sup>`:''}`).join(''),r.L.filter(inK).map(e=>`(${nf(c[e[1]],sfs[e[1]])})${e[0]>1?`<sup>${e[0]}</sup>`:''}`).join(''))} = <b>${nf(K,sf)}</b>`,
+   why:`${kForm(r)}${hetNote}<br>${KC()} = ${frac(r.R.filter(inK).map(e=>`(${nf(c[e[1]],sfs[e[1]])})${e[0]>1?`<sup>${e[0]}</sup>`:''}`).join(''),r.L.filter(inK).map(e=>`(${nf(c[e[1]],sfs[e[1]])})${e[0]>1?`<sup>${e[0]}</sup>`:''}`).join(''))} = <b>${nf(K,sf)}</b>`,
    slips:[[1/K,'That is upside down: K is <b>products over reactants</b>.'],[kVariant(r,c,'noexp'),'Each concentration must be raised to its <b>coefficient</b> as an exponent.'],[kVariant(r,c,'mult'),'Coefficients become <b>exponents</b>, not numbers you multiply by.'],[kVariant(r,c,'sum'),'Multiply the concentrations together; don\'t add them.']]}}
  if(kind==='unknown'){const cand=all.filter(e=>e[0]<=2);if(!cand.length||all.length<2)return calcQ('kc');const u=pick(cand);
   const K0=kOf(r,c);if(!isFinite(K0)||K0===0)return calcQ('unknown');const Ksf=pick([2,3]),K=Number(K0.toPrecision(Ksf));
@@ -952,13 +973,13 @@ function calcQ(kind,rf){const id=pick(CALC_IDS),r=rf||RX.find(x=>x.id===id);kind
   /* K = rest × u^n (u on product side) or rest / u^n (reactant side) */
   const un=onP?K/rest:rest/K,x=un**(1/u[0]),sf=Math.min(Ksf,...all.filter(e=>e!==u).map(e=>sfs[e[1]]));
   const giv=all.filter(e=>e!==u).map(e=>`<span>[${e[1]}] = ${nf(c[e[1]],sfs[e[1]])} M</span>`).join('');
-  return {type:'num',item:'calc.unknown'+(u[0]>1?'Sq':''),topic:'calc',video:'calc',answer:x,sf,unit:'M',prompt:`K<sub>c</sub> = <b>${nf(K,Ksf)}</b>. Use the equilibrium concentrations to find <b>[${u[1]}]</b>.`,
+  return {type:'num',item:'calc.unknown'+(u[0]>1?'Sq':''),topic:'calc',video:'calc',answer:x,sf,unit:'M',prompt:`${KC()} = <b>${nf(K,Ksf)}</b>. Use the equilibrium concentrations to find <b>[${u[1]}]</b>.`,
    html:rxHTML(r,false,false)+`<div class="givens">${giv}</div>`,
    hint:`Write ${kForm(r)}, plug in what you know, and solve for [${u[1]}].${u[0]>1?' Its exponent is 2, so take the <b>square root</b> at the end.':''}${hetNote} Round to ${sf} sig figs.`,
    why:`${kForm(r)}${hetNote}<br>Rearranged: [${u[1]}]${u[0]>1?'<sup>2</sup>':''} = ${onP?'K × (reactant terms) ÷ (other product terms)':'(product terms) ÷ (K × other reactant terms)'} ${u[0]>1?`= ${nf(un,sf)} → [${u[1]}] = √${nf(un,sf)} = <b>${nf(x,sf)} M</b>`:`= <b>${nf(x,sf)} M</b>`}`,
    slips:[[un,u[0]>1?'Almost: that is [X]². Take the <b>square root</b>.':''],[onP?rest/K:K/rest,'Check the rearranging: you divided where you should multiply (or the reverse).'],[(onP?rest/K:K/rest)**(1/u[0]),'Check the rearranging: is your unknown on top (product) or bottom (reactant)?']].filter(z=>z[1])}}
  const K=Number((rnd(11,95)/10*10**pick([-4,-3,-2,-1,1,2,3])).toPrecision(2));
- return {type:'num',item:'calc.rev',topic:'kexpr',video:'krules',answer:1/K,sf:2,unit:'',prompt:`K<sub>c</sub> = <b>${nf(K,2)}</b> for the reaction below. What is K<sub>c</sub> for the <b>reverse</b> reaction?`,html:rxHTML(r,false),
+ return {type:'num',item:'calc.rev',topic:'kexpr',video:'krules',answer:1/K,sf:2,unit:'',prompt:`${KC()} = <b>${nf(K,2)}</b> for the reaction below. What is ${KC()} for the <b>reverse</b> reaction?`,html:rxHTML(r,false),
   hint:'Reversing the reaction flips the expression upside down, so K<sub>reverse</sub> = 1 / K.',why:`K<sub>reverse</sub> = 1 / K = 1 / (${nf(K,2)}) = <b>${nf(1/K,2)}</b>`,
   slips:[[K,'Reversing the reaction flips the fraction, so the value changes to 1/K.'],[-K,'K is never negative. Use 1/K.']]}}
 /* ============================== BUILD THE K EXPRESSION ============================== */
@@ -1653,7 +1674,7 @@ const GEN={
   if(roll<0.84)return shiftDir(r,pick(ss));   /* K-value questions live in Big Ideas & K; Shift It! asks which way it shifts */
   return shiftWhich(r,ss)},
  calc(){if(Math.random()<0.35){const id=pick(CALC_IDS),r=RX.find(x=>x.id===id),c=calcQ('kc',r);
-   const b=buildQ(r,{topic:'calc',prompt:'<b>Step 1 of 2:</b> build the K<sub>c</sub> expression. Then you\'ll plug in the numbers.',html:c.html});b.then=c;return b}
+   const b=buildQ(r,{topic:'calc',prompt:`<b>Step 1 of 2:</b> build the ${KC()} expression. Then you'll plug in the numbers.`,html:c.html});b.then=c;return b}
   return calcQ()},
  quiz(){const Q=state.quiz;return topicQ(Q&&!Q.over?Q.plan[Q.i]:pick(COURSE==='1B'?QUIZ_PLAN_1B:QUIZ_PLAN))},
  /* CHEM 1B Ch 13: Q vs K, Kp, combining K, ICE tables (two-step: set up, then solve) */
@@ -1957,7 +1978,7 @@ function video(){const v=VIDEO_FOR[state.q?.video];const src=v?`https://www.yout
  $('player').dataset.want=src;if($('videoPanel').open&&$('player').src!==src)$('player').src=src}
 function openVideo(){$('videoPanel').open=true;$('player').src=$('player').dataset.want;$('videoPanel').scrollIntoView({behavior:'smooth',block:'center'})}
 $('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').src)$('player').src=$('player').dataset.want});
-function renderRef(){$('refBody').innerHTML=(COURSE==='1B'?REFERENCE.slice(0,4).concat(REFERENCE_1B,REFERENCE.slice(4,6)):REFERENCE).map(([t,d])=>`<div class="refcard"><b>${ts(t)}</b><div>${ts(d)}</div></div>`).join('')}
+function renderRef(){$('refBody').innerHTML=(COURSE==='1B'?REFERENCE.slice(0,4).concat(REFERENCE_1B,REFERENCE.slice(4,6)):REFERENCE.map(([t,d])=>t==='Equilibrium constant'?['Equilibrium constant, K<sub>eq</sub>',d+' In CHEM 3A we write it K<sub>eq</sub> (the lecture slides also call it K<sub>c</sub>).']:[t,d])).map(([t,d])=>`<div class="refcard"><b>${ts(t)}</b><div>${ts(d)}</div></div>`).join('')}
 /* course switch (CHEM 3A / CHEM 1B): changes the mode cards, start path, reference cards, badges and Skill Check */
 function renderCourse(){const name=COURSES[COURSE];$('courseBadge').textContent='⚖️ Equilibrium • ItsDrDan • '+name;document.title='Equilibrium Park! • ItsDrDan • '+name;
  $('courseSw').querySelectorAll('[data-course]').forEach(b=>{const on=b.dataset.course===COURSE;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});renderRef()}
