@@ -22,7 +22,7 @@ details.howto>summary::-webkit-details-marker{display:none}
 details.howto>summary:after{content:"Tap to open ▾";font-size:13px;color:#fff;background:#4a6fc4;padding:5px 12px;border-radius:999px}
 details.howto[open]>summary:after{content:"Hide ▴";background:none;color:#4a6fc4}
 details.howto ul{margin:0 18px 14px;padding-left:22px;line-height:1.6}
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}.modes>.dd-group{grid-column:1/-1;margin:6px 0 0}.modes>.dd-group:first-child{margin-top:0}#practice.quizmode #newBtn{display:none}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}.modes .dd-group{grid-column:1/-1;margin:6px 0 0}.modes .mgroup:first-child>.dd-group{margin-top:0}#practice.quizmode #newBtn{display:none}
 .mode{cursor:pointer;text-align:left;border:2px solid var(--ma);border-bottom-width:5px;border-radius:16px;background:linear-gradient(145deg,#ffffffa6,var(--mb));padding:10px 12px;display:grid;grid-template-columns:52px 1fr;column-gap:10px;align-items:center;min-height:64px;box-shadow:0 4px 12px #2634400d;transition:transform .15s,box-shadow .15s}
 .mode:hover{transform:translateY(-3px);box-shadow:0 10px 20px #26344018}
 .mode.on{outline:3px solid var(--ma);outline-offset:3px}
@@ -171,6 +171,22 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 .icet th,.icet td{border:1px solid #cfe0ec;padding:5px 9px;text-align:center;white-space:nowrap}.icet th[scope=col]{background:#eef6fb}.icet th.rl{background:#fff6e2;font-weight:900;width:34px}.icet abbr{text-decoration:none}.icet td.q{color:#9a6b00;background:#fffbea}
 @media(max-width:700px){.icet{font-size:14.5px}.icet th,.icet td{padding:4px 6px}}
 @media(prefers-reduced-motion:reduce){.pulse{animation:none!important}*{animation:none!important;transition:none!important}}
+
+/* Desktop layout (1100 px and wider). Phones and tablets are unchanged: .mgroup is display:contents there. */
+.mgroup{display:contents}
+@media(min-width:1100px){
+.modes{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:stretch}
+.modes>.mgroup{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px 10px;flex:var(--n) 1 calc(var(--n)*180px);align-content:start;min-width:0}
+.modes .mgroup>.dd-group{margin:0}
+.main:has(#practice #labHere:not(:empty)){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"card card card" "ref jour vid"}
+#practice:has(#labHere:not(:empty)){display:grid;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr);grid-template-rows:repeat(14,auto) 1fr;column-gap:20px;align-items:start}
+#practice:has(#labHere:not(:empty))>*{grid-column:2;min-width:0}
+#practice:has(#labHere:not(:empty))>.toprow{grid-column:1/-1;grid-row:1}
+#practice:has(#labHere:not(:empty))>#qArea{display:contents}
+#practice:has(#labHere:not(:empty))>#qArea>*{grid-column:2;min-width:0}
+#practice:has(#labHere:not(:empty))>#qArea>#labHere{grid-column:1;grid-row:2/16;margin-top:0}
+#practice:has(#labHere:not(:empty)) .options{grid-template-columns:1fr}
+}
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script><!-- shared number reading (never edited; a change is a new version) -->
@@ -2047,7 +2063,8 @@ function renderStart(){const box=$('startHere');if(!box)return;const START=START
  const hs=$('hideStart');if(hs)hs.onclick=()=>{ui.hideStart=1;saveUI();renderStart()}}
 /* Learn → Practice → Test yourself (button standard, 2026-12-08): labels only; ids and ?mode= keys unchanged; a group with no modes for this course is skipped */
 const MODE_GROUPS=[['Learn',['ride','lab']],['Practice',['shift','ideas','calc','ice','tbl','ksp']],['Test yourself',['quiz']]];
-function buildModes(){const now=modesNow();let gi=0;$('modes').innerHTML=MODE_GROUPS.map(([g,ids])=>{const ms=ids.map(id=>now.find(m=>m.id===id)).filter(Boolean);return ms.length?`<h3 class="dd-group"><i>${++gi}</i>${g}</h3>`+ms.map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}">${m.noArt?`<span class="ic">${m.icon}</span>`:`<span class="ic art"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span>`}<b>${m.title}</b><small>${m.short}</small></button>`).join(''):''}).join('');
+function mgroup(h){return '<div class="mgroup" style="--n:'+(h.split('<button').length-1)+'">'+h+'</div>'}
+function buildModes(){const now=modesNow();let gi=0;$('modes').innerHTML=MODE_GROUPS.map(([g,ids])=>{const ms=ids.map(id=>now.find(m=>m.id===id)).filter(Boolean);return ms.length?mgroup(`<h3 class="dd-group"><i>${++gi}</i>${g}</h3>`+ms.map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}">${m.noArt?`<span class="ic">${m.icon}</span>`:`<span class="ic art"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span>`}<b>${m.title}</b><small>${m.short}</small></button>`).join('')):''}).join('');
  $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.mode=state.mode;saveUI();buildModes();next()})}
 /* the lab element persists between questions of the same kind/system so students can keep experimenting */
 const labHost=document.createElement('div');let mounted=null;
