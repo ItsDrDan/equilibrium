@@ -175,18 +175,11 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 /* Desktop layout (1100 px and wider). Phones and tablets are unchanged: .mgroup is display:contents there. */
 .mgroup{display:contents}
 @media(min-width:1100px){
-.modes{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:stretch}
-.modes>.mgroup{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px 10px;flex:var(--n) 1 calc(var(--n)*180px);align-content:start;min-width:0}
-.modes .mgroup>.dd-group{margin:0}
+/* desktop: the play card uses the shared .dd-split rules and the mode picker .dd-modes-wide (itsdrdan.css). Only page-level bits stay here. */
 .main:has(#practice #labHere:not(:empty)){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"card card card" "ref jour vid"}
-#practice:has(#labHere:not(:empty)){display:grid;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr);grid-template-rows:repeat(14,auto) 1fr;column-gap:20px;align-items:start}
-#practice:has(#labHere:not(:empty))>*{grid-column:2;min-width:0}
-#practice:has(#labHere:not(:empty))>.toprow{grid-column:1/-1;grid-row:1}
-#practice:has(#labHere:not(:empty))>#qArea{display:contents}
-#practice:has(#labHere:not(:empty))>#qArea>*{grid-column:2;min-width:0}
-#practice:has(#labHere:not(:empty))>#qArea>#labHere{grid-column:1;grid-row:2/16;margin-top:0}
 #practice:has(#labHere:not(:empty)) .options{grid-template-columns:1fr}
 }
+
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script><!-- shared number reading (never edited; a change is a new version) -->
@@ -216,13 +209,13 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
  <li><b>🧮 Calculate K</b> takes typed numbers (6.02E23 works). <b>🎯 Skill Check</b> gives you a study plan.</li><li><b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> reveals it but earns no point.</li><li><b>Skip ↻</b> gives you a different question (not in a Skill Check).</li></ul></details></div>
 <div class="coursesw" id="courseSw" role="group" aria-label="Your course"><span class="cl">Your course:</span><button type="button" class="chip" data-course="3A">CHEM 3A</button><button type="button" class="chip" data-course="1B">CHEM 1B</button></div>
 <div id="startHere"></div>
-<nav class="modes" id="modes" aria-label="Choose a mode"></nav>
+<nav class="modes dd-modes-wide" id="modes" aria-label="Choose a mode"></nav>
 <div class="main">
-<section class="card" id="practice">
- <div class="toprow"><h2 id="modeTitle">Mode</h2><div class="stats">
+<section class="card dd-split" id="practice" style="--dd-cols:minmax(0,1.4fr) minmax(360px,1fr)">
+ <div class="toprow dd-split-full"><h2 id="modeTitle">Mode</h2><div class="stats">
   <span class="stat s1"><b id="nCorrect">0</b><small>✅ Correct</small></span><span class="stat s2"><b id="nStreak">0</b><small>🔥 Streak</small></span><span class="stat s3"><b id="nAssist">0</b><small>👀 Assisted</small></span>
   <button type="button" class="dd-btn-quiet" id="newBtn">Skip ↻</button></div></div>
- <div id="qArea"></div>
+ <div id="qArea" class="dd-split-pass"></div>
  <div class="btnrow dd-answer" id="btnRow"><button class="btn check dd-btn" id="checkBtn">Check Answer</button><button class="btn hint dd-btn-soft dd-hint" id="hintBtn">💡 Hint</button><button class="btn show dd-btn-soft dd-show" id="showBtn">👀 Show answer</button></div>
  <div class="hintbox" id="hintBox"></div><div class="fb" id="fb" role="status" aria-live="polite"></div>
  <button type="button" class="btn check dd-btn dd-wide hidden" id="nextBottom" style="margin-top:12px">Next question →</button>
@@ -2063,7 +2056,7 @@ function renderStart(){const box=$('startHere');if(!box)return;const START=START
  const hs=$('hideStart');if(hs)hs.onclick=()=>{ui.hideStart=1;saveUI();renderStart()}}
 /* Learn → Practice → Test yourself (button standard, 2026-12-08): labels only; ids and ?mode= keys unchanged; a group with no modes for this course is skipped */
 const MODE_GROUPS=[['Learn',['ride','lab']],['Practice',['shift','ideas','calc','ice','tbl','ksp']],['Test yourself',['quiz']]];
-function mgroup(h){return '<div class="mgroup" style="--n:'+(h.split('<button').length-1)+'">'+h+'</div>'}
+function mgroup(h){return '<div class="mgroup dd-mgroup" style="--n:'+(h.split('<button').length-1)+'">'+h+'</div>'}
 function buildModes(){const now=modesNow();let gi=0;$('modes').innerHTML=MODE_GROUPS.map(([g,ids])=>{const ms=ids.map(id=>now.find(m=>m.id===id)).filter(Boolean);return ms.length?mgroup(`<h3 class="dd-group"><i>${++gi}</i>${g}</h3>`+ms.map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}">${m.noArt?`<span class="ic">${m.icon}</span>`:`<span class="ic art"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span>`}<b>${m.title}</b><small>${m.short}</small></button>`).join('')):''}).join('');
  $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.mode=state.mode;saveUI();buildModes();next()})}
 /* the lab element persists between questions of the same kind/system so students can keep experimenting */
@@ -2099,7 +2092,7 @@ function next(){clearTimeout(tickTask.t);showNext(false);
  let h=sysPick+(state.mode==='quiz'?`<div class="qprog" aria-hidden="true">${state.quiz.plan.map((t,i)=>`<i class="${i<state.quiz.res.length?(state.quiz.res[i].ok?'ok':'no'):i===state.quiz.i?'now':''}"></i>`).join('')}</div><p class="tip">One try per question. No hints until the end.</p>`:'')+`<p class="prompt">${ts(q.prompt)}</p>`;
  if(q.task)h+=`<div class="task" id="taskBox" role="status" aria-live="polite">👉 ${q.task.say}</div>`;
  if(q.html&&!(q.lab&&q.lab.demo))h+=`<div class="qbox">${ts(q.html)}</div>`;
- if(q.lab)h+=`<div id="labHere"></div>${q.lab.demo?'<p class="tip">🔬 This lab is at equilibrium. Answer first; then we\'ll make the change so you can watch it.</p>':''}`;
+ if(q.lab)h+=`<div id="labHere" class="dd-split-left"></div>${q.lab.demo?'<p class="tip">🔬 This lab is at equilibrium. Answer first; then we\'ll make the change so you can watch it.</p>':''}`;
  if(q.type==='build')h+=kbHTML(q);
  else if(q.type==='num')h+=numHTML(q);
  else if(q.type==='icefill')h+=iceFillHTML(q);
