@@ -175,16 +175,22 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
 /* Desktop layout (1100 px and wider). Phones and tablets are unchanged: .mgroup is display:contents there. */
 .mgroup{display:contents}
 @media(min-width:1100px){
-/* desktop: the play card uses the shared .dd-split rules and the mode picker .dd-modes-wide (itsdrdan.css). Only page-level bits stay here. */
+.modes{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:stretch}
+.modes>.mgroup{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px 10px;flex:var(--n) 1 calc(var(--n)*180px);align-content:start;min-width:0}
+.modes .mgroup>.dd-group{margin:0}
 .main:has(#practice #labHere:not(:empty)){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"card card card" "ref jour vid"}
+#practice:has(#labHere:not(:empty)){display:grid;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr);grid-template-rows:repeat(14,auto) 1fr;column-gap:20px;align-items:start}
+#practice:has(#labHere:not(:empty))>*{grid-column:2;min-width:0}
+#practice:has(#labHere:not(:empty))>.toprow{grid-column:1/-1;grid-row:1}
+#practice:has(#labHere:not(:empty))>#qArea{display:contents}
+#practice:has(#labHere:not(:empty))>#qArea>*{grid-column:2;min-width:0}
+#practice:has(#labHere:not(:empty))>#qArea>#labHere{grid-column:1;grid-row:2/16;margin-top:0}
 #practice:has(#labHere:not(:empty)) .options{grid-template-columns:1fr}
 }
-
 </style>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script><!-- shared number reading (never edited; a change is a new version) -->
-<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
-<script src="https://itsdrdan.github.io/games/brand/calc.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <script src="../finalexam/assets/present.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
@@ -210,13 +216,13 @@ details.lkey ul{margin:0 12px 10px;padding-left:18px;font-size:14px;line-height:
  <li><b>🧮 Calculate K</b> takes typed numbers (6.02E23 works). <b>🎯 Skill Check</b> gives you a study plan.</li><li><b>💡 Hint</b> gives a clue. <b>👀 Show answer</b> reveals it but earns no point.</li><li><b>Skip ↻</b> gives you a different question (not in a Skill Check).</li></ul></details></div>
 <div class="coursesw" id="courseSw" role="group" aria-label="Your course"><span class="cl">Your course:</span><button type="button" class="chip" data-course="3A">CHEM 3A</button><button type="button" class="chip" data-course="1B">CHEM 1B</button></div>
 <div id="startHere"></div>
-<nav class="modes dd-modes-wide" id="modes" aria-label="Choose a mode"></nav>
+<nav class="modes" id="modes" aria-label="Choose a mode"></nav>
 <div class="main">
-<section class="card dd-split" id="practice" style="--dd-cols:minmax(0,1.4fr) minmax(360px,1fr)">
- <div class="toprow dd-split-full"><h2 id="modeTitle">Mode</h2><div class="stats">
+<section class="card" id="practice">
+ <div class="toprow"><h2 id="modeTitle">Mode</h2><div class="stats">
   <span class="stat s1"><b id="nCorrect">0</b><small>✅ Correct</small></span><span class="stat s2"><b id="nStreak">0</b><small>🔥 Streak</small></span><span class="stat s3"><b id="nAssist">0</b><small>👀 Assisted</small></span>
   <button type="button" class="dd-btn-quiet" id="newBtn">Skip ↻</button></div></div>
- <div id="qArea" class="dd-split-pass"></div>
+ <div id="qArea"></div>
  <div class="btnrow dd-answer" id="btnRow"><button class="btn check dd-btn" id="checkBtn">Check Answer</button><button class="btn hint dd-btn-soft dd-hint" id="hintBtn">💡 Hint</button><button class="btn show dd-btn-soft dd-show" id="showBtn">👀 Show answer</button></div>
  <div class="hintbox" id="hintBox"></div><div class="fb" id="fb" role="status" aria-live="polite"></div>
  <button type="button" class="btn check dd-btn dd-wide hidden" id="nextBottom" style="margin-top:12px">Next question →</button>
@@ -1872,7 +1878,7 @@ const QUIZ_PLAN_1B=['kexpr','qk','kp','lec','ice','smallx','ksp','common','ppt',
 const planNow=()=>COURSE==='1B'?shuf(QUIZ_PLAN_1B.slice(0,6)).concat(shuf(QUIZ_PLAN_1B.slice(6))):shuf(QUIZ_PLAN.slice(0,2)).concat(shuf(QUIZ_PLAN.slice(2,8)),QUIZ_PLAN.slice(8));
 function topicQ(t){const sOf=types=>{for(let k=0;k<40;k++){const r=pick(RX),ss=stressesFor(r).filter(x=>types.includes(x.t));if(ss.length){const q=shiftDir(r,pick(ss));q.lab=null;return q}}};
  let q;switch(t){case'dyn':{const it=pick(IDEAS.slice(0,7));q=Math.random()<0.75?mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c,bank:'idea'}):graphQ();break}
-  case'kexpr':q=Math.random()<0.5?buildQ(pick(RX)):kExprQ();break;case'acid':q=acidQ();break;case'kmag':q=kMagQ();break;case'conc':q=sOf(['add','rem']);break;case'temp':q=sOf(['heat','cool']);break;
+  case'kexpr':{const k=Math.random();q=k<0.3?buildQ(pick(RX)):k<0.65?kExprHardQ():kFlipQ();break}case'acid':q=acidQ();break;case'kmag':q=kMagQ();break;case'conc':q=sOf(['add','rem']);break;case'temp':q=Math.random()<0.35?shiftFlipQ():sOf(['heat','cool']);break;
   case'press':q=sOf(['comp','exp','cat','addS']);break;case'apply':q=appQ();break;
   case'lec':q=sOf(['add','rem','heat','cool','comp','exp','cat']);break;case'qk':q=qkQ();break;case'kp':q=Math.random()<0.6?kpQ():kManQ();break;case'ice':q=Math.random()<0.4?iceFindK(false):Math.random()<0.65?tblSetupQ(pickW(T_WANT),'fill'):tblNumQ(true);break;
   case'smallx':q=Math.random()<0.4?iceX(false,'x'):tblSetupQ(pickW(T_WANT),'method');break;case'ksp':q=Math.random()<0.5?kspFromSQ():sFromKspQ();break;case'common':q=commonIonQ();break;case'ppt':q=Math.random()<0.75?pptQ():selQ();break;
@@ -1886,7 +1892,7 @@ const GEN={
   const ss=stressesFor(r);
   if(roll<0.5)return shiftDir(r,pick(ss));
   if(roll<0.72)return shiftSpecies(r,ss);
-  if(roll<0.84)return shiftDir(r,pick(ss));   /* K-value questions live in Big Ideas & K; Shift It! asks which way it shifts */
+  if(roll<0.84)return r.dH!=null?shiftFlipQ(r):shiftDir(r,pick(ss));   /* flipped: what happened → which change (K-value questions themselves live in Big Ideas & K) */
   return shiftWhich(r,ss)},
  calc(){if(Math.random()<0.35){const id=pick(CALC_IDS),r=RX.find(x=>x.id===id),c=calcQ('kc',r);
    const b=buildQ(r,{topic:'calc',prompt:`<b>Step 1 of 2:</b> build the ${KC()} expression. Then you'll plug in the numbers.`,html:c.html});b.then=c;return b}
@@ -1902,7 +1908,7 @@ const GEN={
   if(roll<0.10)return kspBuildQ();if(roll<0.24)return kspFromSQ();if(roll<0.38)return sFromKspQ();if(roll<0.52)return commonIonQ();if(roll<0.64)return pptQ();if(roll<0.71)return selQ();if(roll<0.79)return complexQ();if(roll<0.86)return coupledQ();return idea()},
  ideas(){const roll=Math.random();
   if(roll<0.28){const it=pickNew('ideas',IDEAS);return mc({video:it.v,prompt:it.p,hint:it.h,choices:it.c,bank:'idea'})}
-  if(roll<0.40)return kExprQ();if(roll<0.56)return buildQ(pick(RX));if(roll<0.66)return kMagQ();if(roll<0.71)return kRevQ();if(roll<0.78){const rk=pick(RX.filter(x=>x.dH!=null));return shiftK(rk,stressesFor(rk))}if(roll<0.92)return acidQ();return graphQ()}};
+  if(roll<0.33)return kExprQ();if(roll<0.40)return kExprHardQ();if(roll<0.49)return buildQ(pick(RX));if(roll<0.56)return kFlipQ();if(roll<0.66)return kMagQ();if(roll<0.71)return kRevQ();if(roll<0.78){const rk=pick(RX.filter(x=>x.dH!=null));return shiftK(rk,stressesFor(rk))}if(roll<0.92)return acidQ();return graphQ()}};
 /* Real-world scenarios (medical, biological, engineering, everyday chemistry): about 1 in 3 Shift It! questions */
 const APPS=[
  {v:'lecRem',tag:'🏥 Medicine',p:'A patient breathes into a paper bag during a panic attack, re-breathing some CO₂. How does that help their blood?',x:'CO₂(aq) + H₂O(l) ⇌ H⁺(aq) + HCO₃⁻(aq)',h:'Fast breathing removed CO₂. Re-breathing adds some back. Which way does adding CO₂ shift?',c:[
@@ -1992,6 +1998,48 @@ function kExprQ(){const r=pick(RX.filter(x=>x.id!=='cobalt'));const het=[...r.L,
  const cands=[[kExpr(r,{flip:true}),'Upside down: K is products over reactants.'],[kExpr(r,{mult:true}),'Coefficients become exponents, not numbers in front.'],[kExpr(r,{all:true}),'Pure solids and liquids are left out of K.'],[kExpr(r,{sum:true}),'Concentrations are multiplied, not added.']].filter(c=>c[0]!==right);
  const seen=new Set([right]);const wrong=[];for(const c of shuf(cands)){if(!seen.has(c[0])&&wrong.length<3){seen.add(c[0]);wrong.push(c)}}
  const q=mc({item:'kexpr.pick'+(het?'.het':''),video:het?'hetero':'kexpr',prompt:'Which is the correct equilibrium expression?',html:rxHTML(r,false,false),hint:`Products on top, reactants on the bottom; each coefficient becomes an exponent${het?'; leave out (s) and (l)':''}.`,choices:[[right,true,`Products over reactants, with each coefficient as an exponent${het?', and the pure solid/liquid left out':''}.`],...wrong.map(w=>[w[0],false,w[1]])]});q.htmlOpts=true;return q}
+/* Harder K expressions (FA26 stats: 265 of 267 K-expression answers were right). Each wrong choice has ONE slip. */
+function kExprV(r,v={}){const keep=e=>v.all||e===v.inc||e[2]==='g'||e[2]==='aq';
+ const t=e=>e===v.noExp?`[${e[1]}]`:e===v.front?`${e[0]}[${e[1]}]`:term(e);
+ let n=r.R.filter(keep).map(t),d=r.L.filter(keep).map(t);if(v.flip)[n,d]=[d,n];if(v.noDen)d=[];
+ return 'K = '+frac(n.join(''),d.join(''))}
+function kExprHardQ(){const r=pick(RX.filter(x=>x.id!=='cobalt'));const all=[...r.L,...r.R],het=all.some(e=>e[2]==='s'||e[2]==='l'),right=kExprV(r);
+ const big=shuf(all.filter(e=>e[0]>1&&(e[2]==='g'||e[2]==='aq'))),pure=all.filter(e=>(e[2]==='s'||e[2]==='l'));
+ const subtle=[],plain=[];
+ if(big[0])subtle.push([kExprV(r,{noExp:big[0]}),`Close, but ${big[0][1]} has a coefficient of ${big[0][0]}, so its term needs the exponent ${big[0][0]}.`]);
+ if(big.length)subtle.push([kExprV(r,{front:big[big.length>1?1:0]}),`The coefficient of ${big[big.length>1?1:0][1]} goes up as an <b>exponent</b>, not in front as a multiplier.`]);
+ if(pure.length)subtle.push([kExprV(r,{all:true}),`${[...new Set(pure.map(e=>e[1]+'('+e[2]+')'))].join(' and ')} ${pure.length>1?'are pure solids/liquids':'is a pure '+(pure[0][2]==='s'?'solid':'liquid')}: its concentration doesn't change, so it is left out of K.`]);
+ if(pure.length>1)pure.forEach(e=>subtle.push([kExprV(r,{inc:e}),`${e[1]}(${e[2]}) is a pure ${e[2]==='s'?'solid':'liquid'}, so it is left out of K too.`]));
+ plain.push([kExprV(r,{flip:true}),'Upside down: K is products over reactants.']);
+ plain.push([kExprV(r,{noDen:true}),'The reactants belong on the bottom; they can\'t be left out.']);
+ plain.push([kExpr(r,{sum:true}),'Concentrations are multiplied, not added.']);
+ const seen=new Set([right]),wrong=[];for(const c of [...shuf(subtle),...shuf(plain)]){if(!seen.has(c[0])&&wrong.length<3){seen.add(c[0]);wrong.push(c)}}
+ const q=mc({item:'kexpr.hard'+(het?'.het':''),video:het?'hetero':'kexpr',prompt:'Careful: each wrong choice has just <b>one</b> mistake. Which is the correct equilibrium expression?',html:rxHTML(r,false,false),
+  hint:`Check every term: is it on the correct side of the fraction (products on top), and does it carry its coefficient as an exponent?${het?' Is anything a pure (s) or (l)?':''}`,
+  choices:[[right,true,`Products over reactants, each coefficient as an exponent${het?', pure solids/liquids left out':''}.`],...wrong.map(w=>[w[0],false,w[1]])]});q.htmlOpts=true;return q}
+/* Flipped: see K, pick the reaction */
+const rxTextPlain=r=>rxText(r);
+function kFlipQ(){const r=pick(RX.filter(x=>x.id!=='cobalt'));const het=[...r.L,...r.R].some(e=>e[2]==='s'||e[2]==='l');
+ const scale=(x,f)=>({L:x.L.map(e=>[f(e[0]),...e.slice(1)]),R:x.R.map(e=>[f(e[0]),...e.slice(1)])}),rev=x=>({L:x.R,R:x.L});
+ const rxText=x=>rxTextPlain(x).replace(/(\d) (?=\S)/g,'$1\u00a0');   /* a coefficient never splits from its formula */
+ const right=rxText(r),c=[[rxText(rev(r)),'This is the <b>reverse</b> reaction: its K would be the upside-down (1/K) expression.'],
+  [rxText(scale(r,k=>k*2)),'Doubling every coefficient would double every exponent (the K would be squared).'],
+  [rxText(scale(r,()=>1)),'With every coefficient 1, no term would carry an exponent.'],
+  [rxText(rev(scale(r,k=>k*2))),'Reversed <b>and</b> doubled: K would be flipped and squared.']];
+ const seen=new Set([right]),wrong=[];for(const w of [c[0],...shuf(c.slice(1))]){if(!seen.has(w[0])&&wrong.length<3){seen.add(w[0]);wrong.push(w)}}
+ return mc({item:'kexpr.flip'+(het?'.het':''),video:het?'hetero':'kexpr',prompt:'Work backward: this K expression belongs to which reaction?',html:`<div class="rxn">${kExprV(r)}</div>`,
+  hint:'Top of the fraction = products, bottom = reactants, exponents = coefficients.'+(het?' Pure (s) and (l) are in the reaction but not in K.':''),
+  choices:[[right,true,`Products ${r.R.map(e=>e[1]).join(', ')} are on top and reactants on the bottom, with the exponents as coefficients${het?'. The pure solid/liquid is in the reaction but left out of K':''}.`],...wrong.map(w=>[w[0],false,w[1]])]})}
+/* Flipped Le Châtelier: what happened → which change? */
+function shiftFlipQ(r){r=r||pick(RX.filter(x=>x.dH!=null));const ss=stressesFor(r),sig=s=>shiftOf(r,s)+((s.t==='heat'||s.t==='cool')?'K':'');
+ const cand=ss.filter(s=>shiftOf(r,s)!=='0'),g=pick(cand),d=shiftOf(r,g),kc=(g.t==='heat'||g.t==='cool');
+ const others=shuf(ss.filter(s=>sig(s)!==sig(g))),near=others.filter(s=>shiftOf(r,s)===d),rest=others.filter(s=>shiftOf(r,s)!==d);
+ const bs=[];for(const b of [...near.slice(0,1),...rest,...near.slice(1)]){if(bs.length<3&&!bs.some(x=>x.label===b.label))bs.push(b)}
+ const what=`it <b>${DIRSHORT[d].replace('toward','shifted toward')}</b> and the value of <b>K ${kc?(d==='R'?'got larger':'got smaller'):'stayed the same'}</b>`;
+ const why=b=>{const db=shiftOf(r,b),kb=(b.t==='heat'||b.t==='cool');return `${reasonOf(r,b).replace(/\.$/,'')}. ${db===d?(kb?'Same direction, but a temperature change also changes K.':'Same direction, but only a temperature change can change K.'):db==='0'?'There was a shift, so it was not this one.':kb?(kc?'That shifts the other way, so K would change the other way too.':'That shifts the other way, and it would also change K.'):'That shifts the other way.'}`};
+ return mc({item:'shift.flip.'+g.t+(g.side||''),video:kc?'lecT':'practice',prompt:`One change was made to this system at equilibrium. Afterward, ${what}. Which change was it?`,html:rxHTML(r,true),
+  hint:'Two clues. Did K change? Only a temperature change does that. Then: which change pushes it this way?',
+  choices:[[g.label,true,`${reasonOf(r,g)} ${kc?'Temperature is the only change that changes K.':'K stays the same because the temperature did not change.'}`],...bs.map(b=>[b.label,false,why(b)])]})}
 function kMagQ(){const it=pick([[1.7e-56,'3 O₂(g) ⇌ 2 O₃(g)','Ozone from oxygen at 25 °C'],[4.5e8,'2 SO₂(g) + O₂(g) ⇌ 2 SO₃(g)',''],[0.036,'N₂(g) + 3 H₂(g) ⇌ 2 NH₃(g)',''],[54,'H₂(g) + I₂(g) ⇌ 2 HI(g)','at 430 °C'],[4.6e-3,'N₂O₄(g) ⇌ 2 NO₂(g)','at 25 °C'],[1.8e-5,'CH₃COOH(aq) + H₂O(l) ⇌ H₃O⁺(aq) + CH₃COO⁻(aq)','acetic acid (vinegar)'],[3.2e7,'CO(g) + 3 H₂(g) ⇌ CH₄(g) + H₂O(g)','']]);
  const big=it[0]>1;return mc({bank:'kmag',slug:it[1],video:'kexpr',prompt:`K = <b>${sci(it[0])}</b> for this reaction. What does that tell you?`,html:`<div class="rxn">${it[1]}${it[2]?`<span class="dh">${it[2]}</span>`:''}</div>`,hint:'K = products ÷ reactants. Is the top bigger (K &gt; 1) or the bottom (K &lt; 1)?',choices:[
   ['Products are favored at equilibrium',big,big?`K &gt; 1, so the top of the ratio (products) is larger: products are favored.`:'K &lt; 1 means the bottom (reactants) is larger.'],
@@ -2057,7 +2105,7 @@ function renderStart(){const box=$('startHere');if(!box)return;const START=START
  const hs=$('hideStart');if(hs)hs.onclick=()=>{ui.hideStart=1;saveUI();renderStart()}}
 /* Learn → Practice → Test yourself (button standard, 2026-12-08): labels only; ids and ?mode= keys unchanged; a group with no modes for this course is skipped */
 const MODE_GROUPS=[['Learn',['ride','lab']],['Practice',['shift','ideas','calc','ice','tbl','ksp']],['Test yourself',['quiz']]];
-function mgroup(h){return '<div class="mgroup dd-mgroup" style="--n:'+(h.split('<button').length-1)+'">'+h+'</div>'}
+function mgroup(h){return '<div class="mgroup" style="--n:'+(h.split('<button').length-1)+'">'+h+'</div>'}
 function buildModes(){const now=modesNow();let gi=0;$('modes').innerHTML=MODE_GROUPS.map(([g,ids])=>{const ms=ids.map(id=>now.find(m=>m.id===id)).filter(Boolean);return ms.length?mgroup(`<h3 class="dd-group"><i>${++gi}</i>${g}</h3>`+ms.map(m=>`<button type="button" class="mode ${m.id===state.mode?'on':''}" aria-pressed="${m.id===state.mode}" data-m="${m.id}" style="--mb:${m.mb};--ma:${m.ma}">${m.noArt?`<span class="ic">${m.icon}</span>`:`<span class="ic art"><img src="assets/mode-${m.id}.webp" alt="" onerror="this.parentNode.classList.remove('art');this.parentNode.textContent='${m.icon}'"></span>`}<b>${m.title}</b><small>${m.short}</small></button>`).join('')):''}).join('');
  $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{state.mode=b.dataset.m;ui.mode=state.mode;saveUI();buildModes();next()})}
 /* the lab element persists between questions of the same kind/system so students can keep experimenting */
@@ -2093,7 +2141,7 @@ function next(){clearTimeout(tickTask.t);showNext(false);
  let h=sysPick+(state.mode==='quiz'?`<div class="qprog" aria-hidden="true">${state.quiz.plan.map((t,i)=>`<i class="${i<state.quiz.res.length?(state.quiz.res[i].ok?'ok':'no'):i===state.quiz.i?'now':''}"></i>`).join('')}</div><p class="tip">One try per question. No hints until the end.</p>`:'')+`<p class="prompt">${ts(q.prompt)}</p>`;
  if(q.task)h+=`<div class="task" id="taskBox" role="status" aria-live="polite">👉 ${q.task.say}</div>`;
  if(q.html&&!(q.lab&&q.lab.demo))h+=`<div class="qbox">${ts(q.html)}</div>`;
- if(q.lab)h+=`<div id="labHere" class="dd-split-left"></div>${q.lab.demo?'<p class="tip">🔬 This lab is at equilibrium. Answer first; then we\'ll make the change so you can watch it.</p>':''}`;
+ if(q.lab)h+=`<div id="labHere"></div>${q.lab.demo?'<p class="tip">🔬 This lab is at equilibrium. Answer first; then we\'ll make the change so you can watch it.</p>':''}`;
  if(q.type==='build')h+=kbHTML(q);
  else if(q.type==='num')h+=numHTML(q);
  else if(q.type==='icefill')h+=iceFillHTML(q);
@@ -2143,9 +2191,9 @@ const METHOD_VIDEO={basics:'eq.dynamic',rates:'eq.dynamic',collide:'rate.collide
  lecAdd:'eq.shiftConc',lecRem:'eq.shiftConc',lecT:'eq.shiftTemp',lecP:'eq.shiftVolume',lecV:'eq.shiftVolume',lecCat:'eq.leChat',lec:'eq.leChat',lecReal:'eq.leChat',practice:'eq.leChat',acid:'eq.acidDir'};
 function methodId(q){if(!q)return '';const it=String(q.item||(q.mcA&&q.mcA.item)||''),m=it.match(/^(shift\.dir|shift\.amt)\.([a-zA-Z]+?)(L|R)?$/);
  if(/^(qk|kp|kman|ice|tbl|ksp|kf|idea13|idea15)\./.test(it))return '';
- if(/^build\./.test(it)||/^kexpr\.pick/.test(it))return 'eq.expr';
+ if(/^build\./.test(it)||/^kexpr\.(pick|hard|flip)/.test(it))return 'eq.expr';
  if(it==='calc.kc')return 'eq.calcK';if(/^calc\.unknown/.test(it))return 'eq.solveConc';if(it==='calc.rev'||/^(kmag|krev)\./.test(it))return 'eq.sizeK';
- if(m)return METHOD_STRESS[m[2]]||'eq.leChat';if(/^(k\.change|shift\.which)/.test(it))return 'eq.leChat';
+ if(m)return METHOD_STRESS[m[2]]||'eq.leChat';if(/^(k\.change|shift\.which)/.test(it))return 'eq.leChat';if(/^shift\.flip\.(heat|cool)/.test(it))return 'eq.shiftTemp';if(/^shift\.flip/.test(it))return 'eq.leChat';
  if(it==='acid.pickStrong')return 'acid.strong';if(/^(acid\.compare|acidside|acidtype)/.test(it))return 'eq.acidDir';
  if(/^acididea\./.test(it))return /left out/.test(q.prompt)?'eq.expr':/shift/.test(q.prompt)?'eq.shiftConc':'eq.acidDir';
  if(/^graph\./.test(it))return 'eq.dynamic';
