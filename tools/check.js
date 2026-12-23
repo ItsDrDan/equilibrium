@@ -7,7 +7,7 @@ const html=fs.readFileSync(path.join(__dirname,'..',process.argv[2]||'index.html
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 global.state={labSys:null};
 global.window=global.window||{};
-const code=scripts.slice(0,4).join('\n;\n')+';Object.assign(globalThis,{rxHTML,unkWhy,inK,setCourse:c=>{COURSE=c},SYS,RX,GEN:typeof GEN!=="undefined"?GEN:null,stressesFor,shiftOf,demoFor,eqNew,eqRun,eqAvg,eqChange,eqSetT,eqSetV,rideNew,rideStep,rideAdd,mc,RIDE_Q,LAB_Q,IDEAS,kExprQ,kMagQ,kRevQ,graphQ,shiftDir,shiftSpecies,shiftK,shiftWhich,VIDEO_FOR,calcQ,topicQ,QUIZ_PLAN,NUM,nf,kOf,RX2:RX,buildQ,kbErrors,acidQ,acidDirQ,AB_DIR,LAB_SYS})';
+const code=scripts.slice(0,4).join('\n;\n')+';Object.assign(globalThis,{rxHTML,madeUp,unkWhy,inK,setCourse:c=>{COURSE=c},SYS,RX,GEN:typeof GEN!=="undefined"?GEN:null,stressesFor,shiftOf,demoFor,eqNew,eqRun,eqAvg,eqChange,eqSetT,eqSetV,rideNew,rideStep,rideAdd,mc,RIDE_Q,LAB_Q,IDEAS,kExprQ,kMagQ,kRevQ,graphQ,shiftDir,shiftSpecies,shiftK,shiftWhich,VIDEO_FOR,calcQ,topicQ,QUIZ_PLAN,NUM,nf,kOf,RX2:RX,buildQ,kbErrors,acidQ,acidDirQ,AB_DIR,LAB_SYS})';
 // GEN is defined in script 4 (const) -> expose by evaluating with a wrapper
 (0,eval)(code.replace('const GEN={','var GEN={'));
 let fails=0,n=0;const bad=m=>{if(fails++<30)console.log('FAIL',m)};
@@ -33,7 +33,7 @@ for(let i=0;i<6000;i++){const q=calcQ();n++;const sh=nf(q.answer,q.sf);
   /* every given number appears in the plugged-in line */
   for(const g of q.html.matchAll(/<span>\[[^\]]+\] = ([^ ]+(?: × 10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?) M<\/span>/g)){n++;if(!lines[1].includes('('+g[1]+')'))bad('given '+g[1]+' not plugged in: '+lines[1])}
   /* independent: solve from the prompt's K and the givens */
-  const K=NUM.parseValue(q.prompt.match(/<b>([^<]+)<\/b>/)[1]),r=RX2.find(x=>rxHTML(x,false,false)===q.html.slice(0,q.html.indexOf('<div class="givens">')));
+  const K=NUM.parseValue(q.prompt.match(/<b>([^<]+)<\/b>/)[1]),r=RX2.find(x=>rxHTML(madeUp(x),false,false)===q.html.slice(0,q.html.indexOf('<div class="givens">')));
   const giv={};for(const g of q.html.matchAll(/<span>\[([^\]]+)\] = ([^ ]+(?: × 10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?) M<\/span>/g))giv[g[1]]=NUM.parseValue(g[2]);
   if(!r){bad('unknown: reaction not found');continue}
   const all=[...r.L,...r.R].filter(inK),u=all.find(e=>!(e[1] in giv));let rest=1;all.filter(e=>e!==u).forEach(e=>{const t=giv[e[1]]**e[0];rest*=r.R.includes(e)?t:1/t});

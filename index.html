@@ -1187,7 +1187,9 @@ function unkWhy(r,c,sfs,u,K,Ksf,un,x,sf,hetNote){const num=e=>`(${nf(c[e[1]],sfs
  return `${kForm(r)}${hetNote}<br>Plug in the numbers: ${Kt} = ${frac(side(P,uT)||'1',side(R,uT))}<br>`
   +`Solve for ${uT}: ${uT} = ${iso} = ${u[0]>1?nf(un,sf+1):`<b>${nf(x,sf)} M</b>`}`
   +(u[0]>1?`<br>Square root both sides: [${u[1]}] = √${nf(un,sf+1)} = <b>${nf(x,sf)} M</b>`:'')}
-function calcQ(kind,rf){const id=pick(CALC_IDS),r=rf||RX.find(x=>x.id===id);kind=kind||(Math.random()<0.5?'kc':Math.random()<0.8?'unknown':'rev');
+/* blood and hemoglobin: say the random numbers are not real blood values (Dr. Dan, 2026-12-23) */
+const madeUp=r=>['blood','hb'].includes(r.id)?{...r,ctx:r.ctx+' (made-up practice numbers, not real blood values)'}:r;
+function calcQ(kind,rf){const id=pick(CALC_IDS),r=madeUp(rf||RX.find(x=>x.id===id));kind=kind||(Math.random()<0.5?'kc':Math.random()<0.8?'unknown':'rev');
  const all=[...r.L,...r.R].filter(inK),c={},sfs={};all.forEach(e=>{const g=rconc();c[e[1]]=g.v;sfs[e[1]]=g.sf});
  const het=[...r.L,...r.R].some(e=>!inK(e));const hetNote=het?' Pure solids and liquids are left out.':'';
  if(kind==='kc'){const K=kOf(r,c),sf=Math.min(...all.map(e=>sfs[e[1]]));if(!isFinite(K)||K===0)return calcQ('kc');
