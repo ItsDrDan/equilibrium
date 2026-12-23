@@ -141,7 +141,7 @@ function general(q,where){const all=[];for(let z=q;z;z=z.then)all.push(z);n++;if
   if(/undefined|NaN|Infinity|\[object/.test(txt))bad(`${where} bad text in ${z.item}: ${txt.slice(0,160)}`);
   if(!z.prompt||!z.hint||!z.why)bad(where+' missing prompt/hint/why '+z.item);if(!z.topic)bad(where+' no topic '+z.item);
   if(z.type==='num'){const sh=nf(z.answer,z.sf);if(!(z.answer>0)||!isFinite(z.answer))bad(`${where} bad answer ${z.item} ${z.answer}`);
-   else{if(NUM.sfCount(sh)!==z.sf)bad(`${where} shown ${sh} has wrong sig figs (${z.sf})`);if(rel(NUM.parseValue(sh),Number(z.answer.toPrecision(z.sf)))>1e-9)bad(`${where} shown ${sh} != ${z.answer}`)}
+   else{if(NUM.sfCount(sh)!==z.sf)bad(`${where} shown ${sh} has wrong sig figs (${z.sf})`);if(rel(NUM.parseValue(sh),Number((z.answer*(1+1e-12)).toPrecision(z.sf)))>1e-9)bad(`${where} shown ${sh} != ${z.answer}`)}
    (z.slips||[]).forEach(([v,m])=>{if(!m)bad(where+' slip without message')});verify(z,where)}
   else if(z.type==='mc'){if(!z.options.includes(z.answer))bad(where+' answer missing');if(new Set(z.options).size!==z.options.length)bad(where+' duplicate options '+z.options);
    z.options.forEach(o=>{if(o!==z.answer&&!z.whys[o])bad(`${where} no reason for "${o}"`)});verify(z,where)}

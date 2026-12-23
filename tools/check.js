@@ -16,7 +16,7 @@ const gens={ride:GEN.ride,lab:GEN.lab,shift:GEN.shift,ideas:GEN.ideas,calc:GEN.c
 // numeric questions: the shown answer must pass sig figs and round-trip; slips must differ from the answer
 for(let i=0;i<6000;i++){const q=calcQ();n++;const sh=nf(q.answer,q.sf);
  if(!(q.answer>0)||!isFinite(q.answer))bad('calc bad answer '+q.answer+' '+q.prompt);
- else{if(NUM.sfCount(sh)!==q.sf)bad(`calc shown ${sh} has ${NUM.sfCount(sh)} sf, need ${q.sf}`);if(Math.abs(NUM.parseValue(sh)-Number(q.answer.toPrecision(q.sf)))>q.answer*1e-9)bad(`calc shown ${sh} != ${q.answer}`)}
+ else{if(NUM.sfCount(sh)!==q.sf)bad(`calc shown ${sh} has ${NUM.sfCount(sh)} sf, need ${q.sf}`);if(Math.abs(NUM.parseValue(sh)-Number((q.answer*(1+1e-12)).toPrecision(q.sf)))>q.answer*1e-9)bad(`calc shown ${sh} != ${q.answer}`)}
  if(/undefined|NaN|Infinity/.test(q.prompt+q.html+q.why+q.hint))bad('calc text: '+q.prompt);
  (q.slips||[]).forEach(([x,m])=>{if(isFinite(x)&&Math.abs(x-q.answer)<=q.answer*0.012&&m)n++})}
 // "solve for a concentration" (batch 2): the worked answer plugs the numbers in first (Ch 13 KEY Q7). Recompute the unknown
@@ -42,7 +42,7 @@ for(let i=0;i<6000;i++){const q=calcQ();n++;const sh=nf(q.answer,q.sf);
   const rhs=lines[2].slice(lines[2].indexOf(' = ')+3),[top,bot]=frParts(rhs.slice(0,rhs.lastIndexOf(' = '))),shown=NUM.parseValue(rhs.slice(rhs.lastIndexOf(' = ')+3).replace(/<[^>]*>|M/g,'').trim());
   const val=prod(top)/prod(bot);const ss=q.item.endsWith('Sq')?q.sf+1:q.sf,ulp=10**(Math.floor(Math.log10(shown))-(ss-1));/* within half a unit in the last shown place (floating-point ties allowed) */
   n++;if(Math.abs(val-shown)>0.5000001*ulp)bad(`unknown Solve line ${val} vs shown ${shown}: ${lines[2]}`);
-  const fin=NUM.parseValue(lines[lines.length-1].match(/<b>([^<]+) M<\/b>/)[1]);n++;if(fin!==Number(q.answer.toPrecision(q.sf)))bad(`unknown shown ${fin} ≠ graded ${q.answer}`);
+  const fin=NUM.parseValue(lines[lines.length-1].match(/<b>([^<]+) M<\/b>/)[1]);n++;if(fin!==Number((q.answer*(1+1e-12)).toPrecision(q.sf)))bad(`unknown shown ${fin} ≠ graded ${q.answer}`);
   if(q.item.endsWith('Sq')){n++;if(!close(Math.sqrt(shown),q.answer,0.006))bad('unknown root of shown '+shown+' vs '+q.answer)}}}
  setCourse('3A');
  /* the KEY's own numbers: Keq = 680., [SO2] = 0.300, [O2] = 0.150 → [SO3]² = 9.18, [SO3] = 3.03 M */

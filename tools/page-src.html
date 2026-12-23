@@ -331,13 +331,13 @@ const sp=e=>`${e[0]>1?e[0]+' ':''}${e[1]}(${e[2]})`;
 const rxText=r=>r.L.map(sp).join(' + ')+' ⇌ '+r.R.map(sp).join(' + ');
 const dHText=r=>r.dH==null?'':Math.abs(r.dH)===1?(r.dH<0?'ΔH &lt; 0 (exothermic)':'ΔH &gt; 0 (endothermic)'):`ΔH = ${r.dH>0?'+':'−'}${Math.abs(r.dH)} kJ`;
 /* Wording follows the CHEM 3A textbook, Section 13.3 ("Leave Out Pure Solids and Liquids"): one that involves more than one phase is
-   heterogeneous; the concentration of a pure solid or pure liquid (including water used as the solvent) does not change, so it is left out. */
+   heterogeneous (solvent water with only (aq) species is one phase, so that is homogeneous); the concentration of a pure solid or pure liquid (including water used as the solvent) does not change, so it is left out. */
 function pureNote(r){const all=[...r.L,...r.R],pure=all.filter(t=>t[2]==='l'||t[2]==='s');if(!pure.length)return'';
  const names=[...new Set(pure.map(t=>`${t[1]}(${t[2]})`))],sol=pure.some(t=>t[2]==='s'),liq=pure.some(t=>t[2]==='l'),many=names.length>1;
  const kind=sol&&liq?'pure solids and liquids':sol?(many?'pure solids':'a pure solid'):(many?'pure liquids':'a pure liquid');
  const het=new Set(all.map(t=>t[2])).size>1;
  const solvent=!sol&&pure.every(t=>/^H₂O$/.test(t[1]))&&all.some(t=>t[2]==='aq');
- return `<p class="purenote">${sol?'🪨':'💧'} <b>${names.join(' and ')}</b> ${many?'are':'is'} ${kind}${solvent?' (water used as the solvent)':''}.${het?' This equilibrium involves more than one phase, so it is <b>heterogeneous</b>.':''} The concentration of ${sol&&liq?'a pure solid or pure liquid':sol?'a pure solid':'a pure liquid'} does not change during the reaction, so ${many?'they are':'it is'} <b>left out of K</b>.${sol?' Adding more solid causes no shift.':''} Only gases (g) and dissolved species (aq) appear in K.</p>`}
+ return `<p class="purenote">${sol?'🪨':'💧'} <b>${names.join(' and ')}</b> ${many?'are':'is'} ${kind}${solvent?' (water used as the solvent)':''}.${solvent&&!all.some(t=>t[2]==='g')?' Everything else is dissolved in it, so this equilibrium is all in one phase (<b>homogeneous</b>).':het?' This equilibrium involves more than one phase, so it is <b>heterogeneous</b>.':''} The concentration of ${sol&&liq?'a pure solid or pure liquid':sol?'a pure solid':'a pure liquid'} does not change during the reaction, so ${many?'they are':'it is'} <b>left out of K</b>.${sol?' Adding more solid causes no shift.':''} Only gases (g) and dissolved species (aq) appear in K.</p>`}
 const rxHTML=(r,showH=true,note=true)=>`<div class="rxn">${rxText(r)}${showH&&r.dH!=null?`<span class="dh">${dHText(r)}</span>`:''}${r.ctx?`<span class="dh">${r.ctx}</span>`:''}</div>${note?pureNote(r):''}`;
 const gasMoles=side=>side.filter(e=>e[2]==='g').reduce((s,e)=>s+e[0],0);
 /* every stress that makes sense for a reaction */
@@ -923,7 +923,7 @@ const IDEAS=[
   ['To keep the temperature at exactly zero',false,'Temperature can be anything; the point is that matter can\'t leave.'],
   ['So that the reaction stops completely',false,'Sealing doesn\'t stop the reaction; it keeps everything inside so both directions keep going.'],
   ['To make the value of K larger',false,'Sealing the container doesn\'t change K.']]},
- {v:'basics',p:'Flask A starts with only SO₂ and O₂. Flask B starts with only SO₃ (same atoms, same temperature). What happens?',h:'Reactions are reversible. Can SO₃ react?',c:[
+ {v:'basics',p:'Flask A starts with only SO₂ and O₂. Flask B starts with only SO₃ (same number of each atom, same size flask, same temperature). What happens?',h:'Reactions are reversible. Can SO₃ react?',c:[
   ['Both end up at the same equilibrium mixture',true,'Equilibrium can be reached from either side; at the same temperature both flasks settle on the same mixture.'],
   ['Only flask A reacts; SO₃ can\'t react',false,'SO₃ breaks down into SO₂ and O₂: the reverse reaction.'],
   ['Flask B keeps only SO₃ forever',false,'Some SO₃ always decomposes until the rates match.'],
@@ -971,7 +971,7 @@ const NUM=window.ChemParse||(()=>{const SU={'⁰':'0','¹':'1','²':'2','³':'3'
  const sfCount=r=>{let t=base(r).replace(/,/g,'').replace(/(?:[×xX*·]10\^?|[eE])[+-]?\d+$/,'').replace(/^[+-]/,'');if(!/^(?:\d+\.?\d*|\.\d+)$/.test(t))return 0;t=t.replace(/^0+(?=\d)/,'');if(/^0*\.?0*$/.test(t))return 1;return t.includes('.')?t.replace('.','').replace(/^0+/,'').length:t.replace(/0+$/,'').length};
  const fmt=(x,s)=>{if(!isFinite(x))return '—';if(x===0)return '0';const r=Number(x.toPrecision(s)),e=Math.floor(Math.log10(Math.abs(r)));if(e>=5||e<-3||(e>=s&&String(Math.round(r)).replace(/0+$/,'').length<s)||(e>=s-1&&e>=s)){const [m,p]=r.toExponential(s-1).split('e');return m+' × 10'+String(+p).replace(/[0-9-]/g,c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])}let f=r.toFixed(Math.max(0,s-1-e));if(!f.includes('.')&&/0$/.test(f)&&sfCount(f)!==s)f+='.';return f};
  return {decimalComma,parseValue,sfCount,fmt}})();
-const nf=(x,s)=>NUM.fmt(x,s);
+const nf=(x,s)=>NUM.fmt(x*(1+1e-12),s);   /* the tiny nudge makes an exact tie round up (0.00625 → 0.0063) instead of following a floating-point error */
 const CALC_IDS=['haber','so3','no2','hi','pcl5','caco3','co','no','meth','fescn','nh4hs','soda','blood','hb'];
 const inK=e=>e[2]==='g'||e[2]==='aq';
 /* a measured concentration: 2 or 3 sig figs, 0.010–9.9 M */
@@ -1027,7 +1027,7 @@ function buildQ(r,o={}){const rows=[...r.L.map(e=>({e,side:'L'})),...r.R.map(e=>
   prompt:o.prompt||`Build the ${acid&&r.R.some(e=>e[1]==='H₃O⁺')?'K<sub>a</sub>':'K'} expression: for each substance tap <b>Top</b>, <b>Bottom</b> or <b>Leave out</b>, then set its exponent.`,
   html:o.html||rxHTML(r,false,false),
   hint:`Products go on <b>top</b>, reactants on the <b>bottom</b>. Each coefficient becomes an <b>exponent</b>.${het?' Pure solids (s) and liquids (l), like water, are <b>left out</b>.':''}`,
-  why:`${kExpr(r)}. Products over reactants, each coefficient as an exponent${het?', and the pure solid/liquid left out (its concentration never changes)':''}.`}}
+  why:`${kExpr(r)}. Products over reactants, each coefficient as an exponent${het?', and pure solids/liquids left out (their concentrations never change)':''}.`}}
 const termOf=(f,e)=>`[${f}]${e>1?`<sup>${e}</sup>`:''}`;
 function kbPreview(q){const top=[],bot=[];q.rows.forEach((x,i)=>{const t=q.st[i];if(t.p==='top')top.push(termOf(x.f,t.e));if(t.p==='bot')bot.push(termOf(x.f,t.e))});
  const placed=q.st.every(t=>t.p);return `K = ${!bot.length&&placed?(top.join('')||'<span class="ph">top?</span>'):frac(top.join('')||'<span class="ph">top?</span>',bot.join('')||'<span class="ph">bottom?</span>')}`}
@@ -1118,7 +1118,7 @@ const QK_IDS=['haber','so3','no2','hi','pcl5','co','no','meth','fescn','nh4hs','
 const QK_TXT={R:'Q < K: shifts toward products',L:'Q > K: shifts toward reactants','0':'Q = K: no shift (already at equilibrium)'};
 function qkQ(){for(let t=0;t<80;t++){const r=rxOf(pick(QK_IDS)),all=[...r.L,...r.R].filter(inK),c={},sfs={};all.forEach(e=>{const g=rconc();c[e[1]]=g.v;sfs[e[1]]=g.sf});
   const Q=kOf(r,c);if(!(Q>1e-5&&Q<1e5))continue;
-  const roll=Math.random(),ans=roll<0.42?'R':roll<0.84?'L':'0',K=Number((ans==='0'?Q:ans==='R'?Q*rnd(5,40):Q/rnd(5,40)).toPrecision(3));
+  const roll=Math.random(),ans=roll<0.42?'R':roll<0.84?'L':'0',K=Number(((ans==='0'?Q:ans==='R'?Q*rnd(5,40):Q/rnd(5,40))*(1+1e-12)).toPrecision(3));
   const rel=ans==='R'?'&lt;':ans==='L'?'&gt;':'=',qTxt=`Q = ${frac(valTerms(r.R,c,sfs),valTerms(r.L,c,sfs))} = ${nf(Q,3)}`;
   const right={R:'Q is smaller than K: there are not enough products yet, so the forward reaction runs until Q rises to K.',L:'Q is larger than K: there are too many products, so the reverse reaction runs until Q falls to K.','0':'Q equals K (to 3 sig figs): the forward and reverse rates are already equal, so there is no net change.'};
   const cmp=ans==='0'?`Q = ${nf(Q,3)} and K = ${nf(K,3)} are the same`:`Q = ${nf(Q,3)} ${rel} K = ${nf(K,3)}`,wrong=d=>`Compare the numbers: ${cmp}. ${d==='R'?'Q &lt; K would mean too few products.':d==='L'?'Q &gt; K would mean too many products.':'Q = K only when the mixture is already at equilibrium.'}`;
@@ -1580,7 +1580,7 @@ function methodChoices(c,tx,right){const pool=['small','quad','square','linear',
  const must=['small','quad'].filter(m=>m!==right),rest=shuf(pool.filter(m=>!must.includes(m)));const pickd=[right,...must,...rest].slice(0,4);
  return pickd.map(m=>[M_TXT[m],m===right,methodWhy(c,tx,m,m===right)])}
 /* fewest sig figs (3–6) for which the shown ax² + bx + c = 0 still gives x within 0.5% */
-function quadDigits(a,b,c,x){for(let k=3;k<6;k++){const [A,B,C]=[a,b,c].map(v=>Number(v.toPrecision(k))),D=B*B-4*A*C;if(D>=0&&[1,-1].some(g=>Math.abs((-B+g*Math.sqrt(D))/(2*A)-x)<=x*0.005))return k}return 6}
+function quadDigits(a,b,c,x){for(let k=3;k<6;k++){const [A,B,C]=[a,b,c].map(v=>Number((v*(1+1e-12)).toPrecision(k))),D=B*B-4*A*C;if(D>=0&&[1,-1].some(g=>Math.abs((-B+g*Math.sqrt(D))/(2*A)-x)<=x*0.005))return k}return 6}
 /* step 3 worked solution */
 function tblSolveWhy(c,tx){const {sp,I,d,K,x,M}=c,kE=tblKExpr(sp,tx.aS,d),m=M.m;
  if(m==='small'){const ap=M.ap;return `Drop x next to the starting amounts: ${tblKApprox(sp,tx.aS,I,d)} = ${nf(K,2)} → x ≈ ${nf(ap.x,3)} ${tx.U}. 5% check: ${pcF(ap.pct)} (under 5%, so it stands).`}
@@ -1816,7 +1816,7 @@ function shiftWhich(r,ss){const good=ss.filter(s=>shiftOf(r,s)==='R'),bad=ss.fil
 function kExprQ(){const r=pick(RX.filter(x=>x.id!=='cobalt'));const het=[...r.L,...r.R].some(e=>e[2]==='s'||e[2]==='l');const right=kExpr(r);
  const cands=[[kExpr(r,{flip:true}),'Upside down: K is products over reactants.'],[kExpr(r,{mult:true}),'Coefficients become exponents, not numbers in front.'],[kExpr(r,{all:true}),'Pure solids and liquids are left out of K.'],[kExpr(r,{sum:true}),'Concentrations are multiplied, not added.']].filter(c=>c[0]!==right);
  const seen=new Set([right]);const wrong=[];for(const c of shuf(cands)){if(!seen.has(c[0])&&wrong.length<3){seen.add(c[0]);wrong.push(c)}}
- const q=mc({item:'kexpr.pick'+(het?'.het':''),video:het?'hetero':'kexpr',prompt:'Which is the correct equilibrium expression?',html:rxHTML(r,false,false),hint:`Products on top, reactants on the bottom; each coefficient becomes an exponent${het?'; leave out (s) and (l)':''}.`,choices:[[right,true,`Products over reactants, with each coefficient as an exponent${het?', and the pure solid/liquid left out':''}.`],...wrong.map(w=>[w[0],false,w[1]])]});q.htmlOpts=true;return q}
+ const q=mc({item:'kexpr.pick'+(het?'.het':''),video:het?'hetero':'kexpr',prompt:'Which is the correct equilibrium expression?',html:rxHTML(r,false,false),hint:`Products on top, reactants on the bottom; each coefficient becomes an exponent${het?'; leave out (s) and (l)':''}.`,choices:[[right,true,`Products over reactants, with each coefficient as an exponent${het?', and pure solids/liquids left out':''}.`],...wrong.map(w=>[w[0],false,w[1]])]});q.htmlOpts=true;return q}
 /* Harder K expressions (FA26 stats: 265 of 267 K-expression answers were right). Each wrong choice has ONE slip. */
 function kExprV(r,v={}){const keep=e=>v.all||e===v.inc||e[2]==='g'||e[2]==='aq';
  const t=e=>e===v.noExp?`[${e[1]}]`:e===v.front?`${e[0]}[${e[1]}]`:term(e);
@@ -1827,7 +1827,7 @@ function kExprHardQ(){const r=pick(RX.filter(x=>x.id!=='cobalt'));const all=[...
  const subtle=[],plain=[];
  if(big[0])subtle.push([kExprV(r,{noExp:big[0]}),`Close, but ${big[0][1]} has a coefficient of ${big[0][0]}, so its term needs the exponent ${big[0][0]}.`]);
  if(big.length)subtle.push([kExprV(r,{front:big[big.length>1?1:0]}),`The coefficient of ${big[big.length>1?1:0][1]} goes up as an <b>exponent</b>, not in front as a multiplier.`]);
- if(pure.length)subtle.push([kExprV(r,{all:true}),`${[...new Set(pure.map(e=>e[1]+'('+e[2]+')'))].join(' and ')} ${pure.length>1?'are pure solids/liquids':'is a pure '+(pure[0][2]==='s'?'solid':'liquid')}: its concentration doesn't change, so it is left out of K.`]);
+ if(pure.length)subtle.push([kExprV(r,{all:true}),`${[...new Set(pure.map(e=>e[1]+'('+e[2]+')'))].join(' and ')} ${pure.length>1?'are both pure '+(pure.every(e=>e[2]==='s')?'solids':pure.every(e=>e[2]==='l')?'liquids':'solids or liquids')+": their concentrations don't change, so both are":'is a pure '+(pure[0][2]==='s'?'solid':'liquid')+": its concentration doesn't change, so it is"} left out of K.`]);
  if(pure.length>1)pure.forEach(e=>subtle.push([kExprV(r,{inc:e}),`${e[1]}(${e[2]}) is a pure ${e[2]==='s'?'solid':'liquid'}, so it is left out of K too.`]));
  plain.push([kExprV(r,{flip:true}),'Upside down: K is products over reactants.']);
  plain.push([kExprV(r,{noDen:true}),'The reactants belong on the bottom; they can\'t be left out.']);
@@ -1837,6 +1837,10 @@ function kExprHardQ(){const r=pick(RX.filter(x=>x.id!=='cobalt'));const all=[...
   hint:`Check every term: is it on the correct side of the fraction (products on top), and does it carry its coefficient as an exponent?${het?' Is anything a pure (s) or (l)?':''}`,
   choices:[[right,true,`Products over reactants, each coefficient as an exponent${het?', pure solids/liquids left out':''}.`],...wrong.map(w=>[w[0],false,w[1]])]});q.htmlOpts=true;return q}
 /* Flipped: see K, pick the reaction */
+/* reason when something is left out of K: name only what K really shows on the top and the bottom */
+function kFlipWhy(r){const inK=l=>l.filter(e=>e[2]==='g'||e[2]==='aq').map(e=>e[1]),and=a=>a.join(' and '),T=inK(r.R),B=inK(r.L),out=[...r.L,...r.R].filter(e=>e[2]==='s'||e[2]==='l'),
+  kind=x=>x.every(e=>e[2]==='s')?'solid':x.every(e=>e[2]==='l')?'liquid':'solid or liquid',many=out.length>1;
+ return `${T.length>1?'Products':'The product'} ${and(T)} ${T.length>1?'are':'is'} on top${B.length?` and ${B.length>1?'reactants':'the reactant'} ${and(B)} ${B.length>1?'are':'is'} on the bottom`:''}, with the coefficients as exponents. ${and(out.map(e=>`${e[1]}(${e[2]})`))} ${many?'are pure '+kind(out)+'s':'is a pure '+kind(out)}: in the reaction but left out of K${B.length?'':', so nothing is on the bottom'}.`}
 const rxTextPlain=r=>rxText(r);
 function kFlipQ(){const r=pick(RX.filter(x=>x.id!=='cobalt'));const het=[...r.L,...r.R].some(e=>e[2]==='s'||e[2]==='l');
  const scale=(x,f)=>({L:x.L.map(e=>[f(e[0]),...e.slice(1)]),R:x.R.map(e=>[f(e[0]),...e.slice(1)])}),rev=x=>({L:x.R,R:x.L});
@@ -1848,7 +1852,7 @@ function kFlipQ(){const r=pick(RX.filter(x=>x.id!=='cobalt'));const het=[...r.L,
  const seen=new Set([right]),wrong=[];for(const w of [c[0],...shuf(c.slice(1))]){if(!seen.has(w[0])&&wrong.length<3){seen.add(w[0]);wrong.push(w)}}
  return mc({item:'kexpr.flip'+(het?'.het':''),video:het?'hetero':'kexpr',prompt:'Work backward: this K expression belongs to which reaction?',html:`<div class="rxn">${kExprV(r)}</div>`,
   hint:'Top of the fraction = products, bottom = reactants, exponents = coefficients.'+(het?' Pure (s) and (l) are in the reaction but not in K.':''),
-  choices:[[right,true,`Products ${r.R.map(e=>e[1]).join(', ')} are on top and reactants on the bottom, with the exponents as coefficients${het?'. The pure solid/liquid is in the reaction but left out of K':''}.`],...wrong.map(w=>[w[0],false,w[1]])]})}
+  choices:[[right,true,het?kFlipWhy(r):`Products ${r.R.map(e=>e[1]).join(', ')} are on top and reactants on the bottom, with the exponents as coefficients.`],...wrong.map(w=>[w[0],false,w[1]])]})}
 /* Flipped Le Châtelier: what happened → which change? */
 function shiftFlipQ(r){r=r||pick(RX.filter(x=>x.dH!=null));const ss=stressesFor(r),sig=s=>shiftOf(r,s)+((s.t==='heat'||s.t==='cool')?'K':'');
  const cand=ss.filter(s=>shiftOf(r,s)!=='0'),g=pick(cand),d=shiftOf(r,g),kc=(g.t==='heat'||g.t==='cool');
@@ -2111,7 +2115,7 @@ function audit(n=300){const bad=[],note=m=>{if(bad.length<40)bad.push(m)};
   if(!q.prompt||!q.hint||!q.why)note(m.id+': missing prompt/hint/why '+q.prompt);if(q.video&&!VIDEO_FOR[q.video])note(m.id+': unknown video '+q.video);
   if(q.type==='build'){if(!q.rows.length||!q.rows.some(x=>x.want==='top'))note(m.id+': build without products');continue}
   if(q.type==='icefill'){const v=q.cells.map(c=>c.give?'':c.t);if(iceFillErrors(q,v).errs.length)note(m.id+': right table rejected');continue}
-  if(q.type==='num'){const sh=nf(q.answer,q.sf);if(!isFinite(q.answer)||q.answer<=0)note(m.id+': bad num answer '+q.answer);else if(NUM.sfCount(sh)!==q.sf||Math.abs(NUM.parseValue(sh)-Number(q.answer.toPrecision(q.sf)))>q.answer*1e-9)note(m.id+': shown answer '+sh+' fails '+q.answer+'/'+q.sf);continue}
+  if(q.type==='num'){const sh=nf(q.answer,q.sf);if(!isFinite(q.answer)||q.answer<=0)note(m.id+': bad num answer '+q.answer);else if(NUM.sfCount(sh)!==q.sf||Math.abs(NUM.parseValue(sh)-Number((q.answer*(1+1e-12)).toPrecision(q.sf)))>q.answer*1e-9)note(m.id+': shown answer '+sh+' fails '+q.answer+'/'+q.sf);continue}
   if(!q.options.includes(q.answer))note(m.id+': answer not in options');if(new Set(q.options).size!==q.options.length)note(m.id+': duplicate options '+q.options.join(' | '));
   if(q.options.filter(o=>o!==q.answer).some(o=>!q.whys[o]))note(m.id+': missing wrong reason: '+q.prompt.slice(0,60)+' / '+q.options.filter(o=>!q.whys[o]).join(' | '));
   if(q.lab&&q.lab.kind==='eq'&&!SYS[q.lab.sys])note(m.id+': bad sim '+q.lab.sys)}}
