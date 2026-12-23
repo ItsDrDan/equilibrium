@@ -286,7 +286,7 @@ const REFERENCE_1B=[
  ['Q vs K','Q uses the K expression with the concentrations <b>right now</b>. Q &lt; K: shifts toward products. Q &gt; K: toward reactants. Q = K: at equilibrium.'],
  ['K<sub>p</sub> and K<sub>c</sub>','<span class="qeq">K<sub>p</sub> = K<sub>c</sub>(RT)<sup>Δn</sup></span>R = 0.08206 L·atm/(mol·K), T in K, Δn = moles of gas (products − reactants).'],
  ['Combining K','Reverse: 1/K · Multiply coefficients by n: K<sup>n</sup> · Add reactions: K<sub>1</sub> × K<sub>2</sub>'],
- ['ICE tables','<b>I</b>nitial (moles ÷ liters; 0 if none), <b>C</b>hange (coefficient × x: − on the side used up, + on the side that forms; compare Q with K if both sides start above 0), <b>E</b>quilibrium = I + C. Leave solids and liquids out.'],
+ ['ICE tables','<b>I</b>nitial (moles ÷ liters; 0 if none), <b>C</b>hange (coefficient × x: − on the side used up, + on the side that forms; compare Q with K if both sides start above 0), <b>E</b>quilibrium = I + C (a sum or difference keeps the fewest decimal places). Leave solids and liquids out.'],
  ['Which way to solve for x?','<b>Tiny K</b> and a starting amount to drop x next to: drop x, then check the change is under 5% of it. <b>Perfect squares</b> top and bottom: square root. <b>One species each side</b>: straight line. <b>Everything starts at 0</b>: solve directly. <b>Huge K</b>: react all the way, then back up. Otherwise: quadratic formula.'],
  ['K<sub>sp</sub> and solubility','<span class="qeq">M<sub><i>m</i></sub>X<sub><i>n</i></sub>(s) ⇌ <i>m</i> M + <i>n</i> X</span><span class="qeq">K<sub>sp</sub> = [M]<sup><i>m</i></sup>[X]<sup><i>n</i></sup> = (<i>m</i>s)<sup><i>m</i></sup>(<i>n</i>s)<sup><i>n</i></sup></span>s = molar solubility (mol/L). A common ion lowers s.'],
  ['Will it precipitate?','After mixing, [ion] = c × V ÷ total V, then Q = [M]<sup>m</sup>[X]<sup>n</sup>. Q &gt; K<sub>sp</sub>: a precipitate forms. Q &lt; K<sub>sp</sub>: no precipitate.'],
@@ -1110,6 +1110,14 @@ function acidQ(){const r=Math.random();
 const R_ATM=0.08206;
 const rxOf=id=>RX.find(x=>x.id===id);
 const gasDn=r=>gasMoles(r.R)-gasMoles(r.L);
+/* Adding and subtracting keep the fewest DECIMAL PLACES (Dr. Dan's rule, 2026-12-23).
+   lastPlace: power of 10 of the last good digit of v at s sig figs. sumSf: sig figs left in v when the coarsest term stops at place p
+   (0 if rounding itself would change the count: pick other numbers). */
+const lastPlace=(v,s)=>Math.floor(Math.log10(Math.abs(Number((v*(1+1e-12)).toPrecision(s))))+1e-9)-s+1;
+const sumSf=(v,p)=>{const d=Math.abs(v)/10**p,n=String(Math.round(d+1e-9)).length;return d>=1&&String(Math.floor(d+1e-9)).length===n?n:0};
+const PLACE={'0':'ones','-1':'tenths','-2':'hundredths','-3':'thousandths','-4':'ten-thousandths'};
+/* a sum or difference used in a later step: its good digits, or the full value with a note */
+const sumTxt=(v,p,u)=>{const t=v.toFixed(Math.max(0,-p));return Math.abs(v-t)<1e-9?`${t} ${u}`:`${Number(v.toPrecision(6))} ${u} (good to the ${PLACE[p]} place; keep the extra digits for now)`};
 const r2=(lo,hi,e)=>Number((rnd(lo,hi)/10*10**e).toPrecision(2));            /* a 2-sig-fig value, lo/10–hi/10 × 10^e */
 const negS=n=>n<0?'−'+(-n):String(n);
 const valTerms=(side,c,sfs)=>side.filter(inK).map(e=>`(${nf(c[e[1]],sfs[e[1]])})${e[0]>1?`<sup>${e[0]}</sup>`:''}`).join('');
@@ -1183,7 +1191,7 @@ const ICE_K_IDS=['hi','no2','pcl5','so3','haber','meth'];
 /* given starting reactants + one measured equilibrium concentration → K (all E values ≥ 0.100 M with 3 decimals, so 3 sig figs hold) */
 function iceFindK(step=true){for(let t=0;t<400;t++){const r=rxOf(pick(ICE_K_IDS)),sp=spOf(r),I={};sp.forEach(o=>I[o.f]=o.s<0?rnd(300,999):0);
   const lo=Math.ceil(Math.max(...sp.filter(o=>o.s>0).map(o=>100/o.c))),hi=Math.floor(Math.min(...sp.filter(o=>o.s<0).map(o=>(I[o.f]-100)/o.c)));if(hi<lo)continue;
-  const xi=rnd(lo,hi),E={},Iv={};sp.forEach(o=>{E[o.f]=(I[o.f]+o.s*o.c*xi)/1000;Iv[o.f]=I[o.f]/1000});const K=kOf(r,E);if(!(K>1e-3&&K<1e4))continue;
+  const xi=rnd(lo,hi),E={},Iv={};sp.forEach(o=>{E[o.f]=(I[o.f]+o.s*o.c*xi)/1000;Iv[o.f]=I[o.f]/1000});if(Object.values(E).some(v=>v>=1))continue; /* 1.798 would show as 1.80 and spoil the subtraction */const K=kOf(r,E);if(!(K>1e-3&&K<1e4))continue;
   const kn=Math.random()<0.7?pick(sp.filter(o=>o.s>0)):pick(sp.filter(o=>o.s<0)),x=xi/1000,cols=sp.map(o=>o.f);
   const Irow=sp.map(o=>o.s<0?nf(Iv[o.f],3):'0'),Crow=sp.map(o=>cxS(o.c,o.s)),Erow=sp.map(o=>eExpr(o,o.s<0?nf(Iv[o.f],3):''));
   const full=iceHTML(cols,ICE_ROWS(Irow,sp.map(o=>(o.s<0?'−':'+')+nf(o.c*x,3)),sp.map(o=>nf(E[o.f],3))));
@@ -1362,11 +1370,11 @@ const CPLX=[{f:'Ag(NH₃)₂⁺',M:'Ag⁺',L:'NH₃',n:2,kf:1.7e7,ms:'AgNO₃',l
  {f:'Zn(NH₃)₄²⁺',M:'Zn²⁺',L:'NH₃',n:4,kf:2.9e9,ms:'Zn(NO₃)₂',ls:'NH₃',ctx:''}];
 const cplxText=X=>`${X.M}(aq) + ${X.n} ${X.L}(aq) ⇌ ${X.f}(aq)`;
 function complexQ(){const X=pick(CPLX);for(let t=0;t<50;t++){const CM=r2(10,90,pick([-3,-2])),L0=pick([0.50,1.0,1.5,2.0,3.0]);if(L0<10*X.n*CM)continue;
-  const Lf=L0-X.n*CM,ans=CM/(X.kf*Lf**X.n),dL=L0<1?3:2,LfR=Number(Lf.toFixed(dL)),Lf3=Number(Lf.toPrecision(3)); /* v6.9.2: ligand given to 3 sig figs; also accept [L] rounded by the subtraction rule or to 3 sig figs */
+  const Lf=L0-X.n*CM,LfT=sumTxt(Lf,Math.max(lastPlace(L0,3),lastPlace(X.n*CM,2)),'M'),ans=CM/(X.kf*Lf**X.n),dL=L0<1?3:2,LfR=Number(Lf.toFixed(dL)),Lf3=Number(Lf.toPrecision(3)); /* v6.9.2: ligand given to 3 sig figs; also accept [L] rounded by the subtraction rule or to 3 sig figs */
   return {type:'num',item:'kf.free',topic:'complex',video:'kspEx',answer:ans,sf:2,unit:'M',prompt:`K<sub>f</sub> of ${X.f} = <b>${nf(X.kf,2)}</b>. You dissolve ${nf(CM,2)} mol of ${X.ms} in 1.0 L of <b>${nf(L0,3)} M ${X.ls}</b>. Find the free <b>[${X.M}]</b> left at equilibrium.`,
    html:`<div class="rxn">${cplxText(X)}${X.ctx?`<span class="dh">${X.ctx}</span>`:''}</div>`,
    hint:`K<sub>f</sub> is huge, so almost all the ${X.M} becomes ${X.f}: [${X.f}] ≈ ${nf(CM,2)} M and [${X.L}] ≈ ${nf(L0,3)} − ${X.n} × ${nf(CM,2)}. Then solve K<sub>f</sub> = [${X.f}] / ([${X.M}][${X.L}]<sup>${X.n}</sup>) for [${X.M}].`,
-   why:`[${X.f}] ≈ ${nf(CM,2)} M, [${X.L}] ≈ ${nf(L0,3)} − ${X.n}(${nf(CM,2)}) = ${nf(Lf,4)} M<br>[${X.M}] = ${nf(CM,2)} ÷ (${nf(X.kf,2)} × ${nf(Lf,4)}<sup>${X.n}</sup>) = <b>${nf(ans,2)} M</b>`,
+   why:`[${X.f}] ≈ ${nf(CM,2)} M, [${X.L}] ≈ ${nf(L0,3)} − ${X.n}(${nf(CM,2)}) = ${LfT}<br>[${X.M}] = ${nf(CM,2)} ÷ (${nf(X.kf,2)} × ${LfT.split(' ')[0]}<sup>${X.n}</sup>) = <b>${nf(ans,2)} M</b>`,
    slips:[[CM/(X.kf*Lf),`Raise [${X.L}] to the power ${X.n} (its coefficient).`],[CM*X.kf*Lf**X.n,'Upside down: K<sub>f</sub> = [complex] / ([metal][ligand]<sup>n</sup>).'],[CM/(X.kf*L0**X.n),`Almost: ${X.n} × ${nf(CM,2)} M of ${X.L} is used up making the complex.`]],alts:[CM/(X.kf*LfR**X.n),CM/(X.kf*Lf3**X.n)],chk:{t:'kf',kf:X.kf,n:X.n,CM,L0,ans}}}return complexQ()}
 const COUPLE=[['AgCl',0],['AgBr',0],['AgBr',2],['AgI',3],['AgCl',2]];
 function coupledQ(){const [sa,xi]=pick(COUPLE),S=SALTS.find(z=>z.a===sa),X=CPLX[xi],K=S.ksp*X.kf,eq=`${S.f}(s) + 2 ${X.L}(aq) ⇌ ${X.f}(aq) + ${S.an}(aq)`;
@@ -1538,7 +1546,7 @@ function tblCase(want){for(let t=0;t<900;t++){
   if(Math.random()<0.5)[-1,1].forEach(s=>{const js=sp.map((o,j)=>j).filter(j=>sp[j].s===s&&I[j]>0);if(js.length===2&&sp[js[0]].c===sp[js[1]].c)I[js[1]]=I[js[0]]});
   if(I.every(v=>v===0)&&id!=='nh4hs')continue;
   /* moles in a flask (Tro style): the I row is moles ÷ liters */
-  let mol=null,molS=null,V=null,VS=null;if(!atm&&I.some(v=>v>0)&&Math.random()<0.3){V=pick([2.00,0.500,5.00,0.250]);VS=V.toFixed(V<1?3:2);molS=I.map(v=>v?nf(v*V,3):null);mol=molS.map(s=>s?Number(NUM.parseValue(s)):0);I=mol.map(m=>m/V)}
+  let mol=null,molS=null,V=null,VS=null;if(!atm&&I.some(v=>v>0)&&Math.random()<0.3){V=pick([2.00,0.500,5.00,0.250]);VS=V.toFixed(V<1?3:2);molS=I.map(v=>v?nf(v*V,3):null);mol=molS.map(s=>s?Number(NUM.parseValue(s)):0);I=mol.map(m=>m/V);if(I.some(v=>v&&Math.abs(v-Number(v.toPrecision(3)))>1e-9))continue}
   const Q0=tblQ(sp,I);if(isNaN(Q0))continue;
   let K;if(isFinite(Q0)&&Q0>0)K=Number((Q0*(Math.random()<0.5?rnd(3,30):1/rnd(3,30))).toPrecision(2));
   else if(want==='small')K=r2(11,95,Q0===0?pick([-10,-9,-8,-7,-6,-5,-4]):pick([4,5,6,7,8,9,10]));else K=r2(11,95,want==='direct'||sp.every((o,j)=>I[j]===0)?pick([-4,-3,-2,-1]):pick(Q0===0?[-2,-1,0,1]:[-1,0,1,2]));
@@ -1596,16 +1604,21 @@ function tblSetupQ(want,solo){const c=tblCase(want)||tblCase(null);const tx=tblT
   prompt:`${tx.KL} = <b>${nf(K,2)}</b>. ${tx.start}. <b>Fill in the ICE table</b> (use x for the change).`,html:rx,hint,
   why:`${tx.dirWhy}${tx.solidNote}${full}`,thenWhy:'',thenMsg:'✅ Table right! ',chk:{t:'tblFill',r:c.r,I,K,atm}};
  const xr=Number(x.toPrecision(3)),reprod=j=>Math.abs(I[j]+d*sp[j].s*sp[j].c*xr-E[j])<=E[j]*0.006;
- const ask=(()=>{const z=sp.map((o,j)=>j).filter(j=>I[j]===0),pool=(M.m==='small'&&z.length?z:sp.map((o,j)=>j)).filter(j=>M.m==='small'||reprod(j));return pool.length?pick(pool):-1})();
+ /* x has 2 sig figs, like K. E = I ± c·x keeps the fewest decimal places, so it can have 2, 3 or 4 sig figs (never 1: another box or case is picked) */
+ const cxP=j=>lastPlace(sp[j].c*x,2),eP=j=>Math.max(lastPlace(I[j],3),cxP(j)),eSf=j=>I[j]>0?sumSf(E[j],eP(j)):2;
+ const ask=(()=>{const z=sp.map((o,j)=>j).filter(j=>I[j]===0),pool=(M.m==='small'&&z.length?z:sp.map((o,j)=>j)).filter(j=>eSf(j)>=2&&(M.m==='small'||reprod(j)));return pool.length?pick(pool):-1})();
  if(ask<0)return tblSetupQ(want,solo);
- const o=sp[ask],shortV=M.m==='small'&&I[ask]===0?o.c*M.ap.x:null,val=shortV!=null?shortV:E[ask];
+ const o=sp[ask],sf=eSf(ask),shortV=M.m==='small'&&I[ask]===0?o.c*M.ap.x:null,val=shortV!=null?shortV:E[ask];
  const eA=eTxt(tx.aS[ask],d*o.s*o.c),label=atm?`P(${o.f})`:`[${o.f}]`;
+ const up=d*o.s>0,cx=o.c*x;let calcT='',ruleT='';if(I[ask]>0){let k=3;const Ip=Number(I[ask].toPrecision(3));while(k<6&&nf(Ip+(up?1:-1)*Number(cx.toPrecision(k)),sf)!==nf(val,sf))k++;
+  calcT=` = ${tx.aS[ask]} ${up?'+':'−'} ${nf(cx,k)}`;
+  ruleT=`<br>x keeps 2 sig figs, like K, so ${fx(o.c)} is good to the ${PLACE[cxP(ask)]} place. ${tx.aS[ask]} is good to the ${PLACE[lastPlace(I[ask],3)]} place. ${up?'A sum':'A difference'} keeps the fewest decimal places, so ${label} stops at the ${PLACE[eP(ask)]} place.`}
  const sl=[];if(eA!=='x')sl.push([x,`That is x. The E row says ${label} = ${eA}.`]);
  if(M.m==='quad'&&M.ap){const av=I[ask]>0?I[ask]+d*o.s*o.c*M.ap.x:o.c*M.ap.x;sl.push([av,`That is the small-x shortcut, but it fails the 5% check (${pcF(M.ap.pct)}). Keep x and solve the quadratic.`])}
- const q3={type:'num',item:'tbl.solve.'+M.m,topic:M.m==='small'?'smallx':'ice',video:'calc',answer:val,sf:2,unit:tx.U,stepLabel:'<b>Step 3 of 3:</b> ',
+ const q3={type:'num',item:'tbl.solve.'+M.m,topic:M.m==='small'?'smallx':'ice',video:'calc',answer:val,sf,unit:tx.U,stepLabel:'<b>Step 3 of 3:</b> ',
   prompt:`Solve for x and find <b>${label}</b> at equilibrium.`,html:rx+full,stepHtml:'',
-  hint:`${tx.KL} = ${kE} = ${nf(K,2)}. ${{small:'Drop x next to the starting amounts, solve, then do the 5% check.',quad:'Multiply out to ax² + bx + c = 0 and use the quadratic formula.',square:'Take the square root of both sides first.',linear:'Cross-multiply; it is a straight line in x.',direct:'Solve for x directly (take the root).'}[M.m]} Then ${label} = ${eA}. Round to 2 sig figs.`,
-  why:`<br>${tblSolveWhy(c,tx)}<br>${label} = ${eA} = <b>${nf(val,2)} ${tx.U}</b>${shortV!=null&&nf(E[ask],2)!==nf(val,2)?` (the exact answer, keeping x, is ${nf(E[ask],2)} ${tx.U}: also accepted)`:''}`,slips:sl,alts:shortV!=null?[E[ask]]:M.m==='small'?[I[ask]]:[I[ask]+d*o.s*o.c*xr],
+  hint:`${tx.KL} = ${kE} = ${nf(K,2)}. ${{small:'Drop x next to the starting amounts, solve, then do the 5% check.',quad:'Multiply out to ax² + bx + c = 0 and use the quadratic formula.',square:'Take the square root of both sides first.',linear:'Cross-multiply; it is a straight line in x.',direct:'Solve for x directly (take the root).'}[M.m]} Then ${label} = ${eA}. ${I[ask]>0?`x keeps 2 sig figs, like K, but ${up?'adding':'subtracting'} goes by decimal places: keep the fewest, which leaves ${sf} sig figs here.`:'Round to 2 sig figs.'}`,
+  why:`<br>${tblSolveWhy(c,tx)}<br>${label} = ${eA}${calcT} = <b>${nf(val,sf)} ${tx.U}</b>${ruleT}${shortV!=null&&nf(E[ask],2)!==nf(val,2)?` (the exact answer, keeping x, is ${nf(E[ask],2)} ${tx.U}: also accepted)`:''}`,slips:sl,alts:shortV!=null?[E[ask]]:M.m==='small'?[I[ask]]:[I[ask]+d*o.s*o.c*xr],
   chk:{t:'tblX',r:c.r,I,K,d,ask,m:M.m}};
  const q2=mc({video:'calc',prompt:`Here is ${tx.KL} from your table. What is the <b>best</b> way to solve for x?`,html:rx+full+`<div class="kexp">${tx.KL} = ${kE} = ${nf(K,2)}</div>`,
   hint:'Look at the starting amounts and the size of K. Tiny K with something to drop next to: drop x (then check 5%). Perfect squares: square root. One species on each side: straight line. Otherwise: quadratic.',
@@ -1629,7 +1642,7 @@ function tblNumQ(solo){for(let t=0;t<600;t++){const id=pick(T_NUM),r=TBL_RX[id],
   const list=have.map(j=>mol?`${molS[j]} mol ${sp[j].f}`:atm?`${f3(Iv[j])} atm ${sp[j].f}`:`${f3(Iv[j])} M ${sp[j].f}`).join(have.length>2?', ':' and ');
   const kn=sp[kj],full=iceHTML(cols,ICE_ROWS(...['I','C','E'].map(R=>cells.filter(z=>z.r===R).map(z=>z.t))),U);
   const xTxt=kn.s>0?`${lbl(kn.f)} went from 0 to ${f3(Ev[kj])}: that is +${fx(kn.c)} = ${f3(Ev[kj])}, so x = ${f3(x)}`:`${lbl(kn.f)} went from ${f3(Iv[kj])} to ${f3(Ev[kj])}: that is −${fx(kn.c)} = −${(Iv[kj]-Ev[kj]).toFixed(3)}, so x = ${f3(x)}`;
-  const Emap=Object.fromEntries(sp.map((o,j)=>[o.f,Ev[j]])),sfs=Object.fromEntries(sp.map(o=>[o.f,3]));
+  const Emap=Object.fromEntries(sp.map((o,j)=>[o.f,Ev[j]])),sfs=Object.fromEntries(sp.map((o,j)=>[o.f,Ev[j]>=1?4:3]));
   const kTxt=`${KL} = ${frac(valTerms(r.R,Emap,sfs),valTerms(r.L,Emap,sfs))} = <b>${nf(K,3)}</b>`,rx=rxHTML(r,false,false);
   const q1={type:'icefill',item:'tbl.num',topic:'ice',video:'kcalc',numeric:true,sp,cols,unit:U,cells,mol,molS,VS,knownF:kn.f,
    dirWhy:'Only reactants at the start, so the reaction runs forward: reactants go down, products go up.',
@@ -1664,8 +1677,8 @@ function tblKspQ(solo){for(let t=0;t<400;t++){const pure=Math.random()<0.4,S=pic
    slips:sl,alts:pure?[]:[ap.x],chk:{t:'tblX',r,I,K,d,ask:-1,m:M.m}};
   if(solo)return q1;q2.then=q3;q1.then=q2;q1.prompt='<b>Step 1 of 3:</b> '+q1.prompt;return q1}}
 /* G4: a huge K (complex ion): react all the way first, then a tiny amount comes back (Tro 16 Fe-oxalate type; OpenStax 15.2) */
-function tblBigQ(){const n=complexQ(),c=n.chk,X=CPLX.find(z=>z.kf===c.kf),Lf=c.L0-c.n*c.CM;
- const ch=[[M_TXT.big,true,`K<sub>f</sub> = ${nf(c.kf,2)} is huge, so almost every ${X.M} becomes ${X.f}: [${X.f}] ≈ ${nf(c.CM,2)} M and [${X.L}] ≈ ${nf(c.L0,3)} − ${c.n} × ${nf(c.CM,2)} = ${nf(Lf,4)} M. Then only a tiny amount of ${X.M} comes back.`],
+function tblBigQ(){const n=complexQ(),c=n.chk,X=CPLX.find(z=>z.kf===c.kf),LfT=sumTxt(c.L0-c.n*c.CM,Math.max(lastPlace(c.L0,3),lastPlace(c.n*c.CM,2)),'M');
+ const ch=[[M_TXT.big,true,`K<sub>f</sub> = ${nf(c.kf,2)} is huge, so almost every ${X.M} becomes ${X.f}: [${X.f}] ≈ ${nf(c.CM,2)} M and [${X.L}] ≈ ${nf(c.L0,3)} − ${c.n} × ${nf(c.CM,2)} = ${LfT}. Then only a tiny amount of ${X.M} comes back.`],
   [M_TXT.small,false,`K is huge, not tiny. Here almost all the ${X.M} reacts, so x would not be small.`],
   [M_TXT.quad,false,`x shows up to the power ${c.n+1} here, so it is not a quadratic. Letting it react all the way first makes it easy.`],
   [M_TXT.direct,false,`${X.M} and ${X.L} both start above 0, so not everything starts at 0.`]];

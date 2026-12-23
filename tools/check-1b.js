@@ -90,6 +90,10 @@ function verify(q,where){const c=q.chk;if(!c)return;seen[c.t]=(seen[c.t]||0)+1;
    const exact=c.ask<0?x:E[c.ask],sc=myShortcut(sp,c.I,c.K);
    if(c.m==='small'&&c.ask>=0&&c.I[c.ask]===0){near(q.answer,sp[c.ask].c*sc.xa,1e-9,where+' small-x key = the shortcut answer');n++;if(!(q.alts||[]).some(a=>rel(a,exact)<1e-6))bad(where+' exact answer not accepted');near(q.answer,exact,0.05,where+' shortcut within 5% of exact')}
    else{near(q.answer,exact,1e-6,where+' ICE x '+c.m);(q.alts||[]).forEach(a=>near(a,q.answer,0.05,where+' shortcut within 5% of exact'))}
+   /* E = I ± c·x keeps the fewest decimal places (Dr. Dan's subtraction rule); digits counted here, never just 1 */
+   if(c.ask>=0&&c.I[c.ask]>0){const lp=(v,s)=>Math.floor(Math.log10(Number(v.toPrecision(s)))+1e-9)-s+1,o=sp[c.ask],p=Math.max(lp(c.I[c.ask],3),lp(o.c*x,2)),sf=String(Math.round(exact/10**p+1e-9)).length;
+    n++;if(sf<2||q.sf!==sf)bad(`${where} E row sum asks for ${q.sf} sig figs, the rule leaves ${sf}`)}
+   else{n++;if(q.sf!==2)bad(where+' product of x asks for '+q.sf+' sig figs')}
    /* the working shows x to 3 sig figs: that x must give the same answer */
    if(c.m!=='small'&&c.ask>=0){const xr=Number(x.toPrecision(3)),o=sp[c.ask];near(c.I[c.ask]+c.d*o.s*o.c*xr,q.answer,0.006,where+' answer from the shown x (cancellation)')}
    if(c.m==='quad'){/* own coefficients: no vanishing x² term; the shown equation gives x */
